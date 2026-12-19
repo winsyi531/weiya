@@ -22,6 +22,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tag .nm i{font-style:normal;color:var(--gold);margin-right:5px}
 .tag.me .nm{background:var(--red)}
 .tag .bb{max-width:210px;background:var(--paper);border-radius:12px;padding:6px 11px;margin-bottom:6px;font-size:15px;line-height:1.4;text-align:center;overflow-wrap:anywhere;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tag.live .nm{background:#1f7a58;box-shadow:0 0 0 3px #ffd774}
+#b-live{background:#1f7a58;color:#fff}
 .tag.sign .nm{background:var(--paper);color:var(--deep);font-size:14px}
 /* 邀請卡 */
 #join{position:fixed;inset:0;display:flex;padding:16px;overflow:auto;background:rgba(18,16,38,.45);z-index:20}
@@ -99,7 +101,7 @@ button.pill:hover{background:#ffe2ab}
  </div></form></div>
 <div id="game" hidden>
  <div class="hud" id="top"><span class="pill"><span class="dot" id="dot"></span><span id="net">連線中</span></span>
-  <div class="btns"><button class="pill" id="b-inv">邀請朋友</button><button class="pill" id="b-photo">大合照</button><button class="pill" id="b-q">畫質</button><button class="pill" id="b-snd">音樂：開</button></div></div>
+  <div class="btns"><button class="pill" id="b-live" hidden></button><button class="pill" id="b-inv">邀請朋友</button><button class="pill" id="b-photo">大合照</button><button class="pill" id="b-q">畫質</button><button class="pill" id="b-snd">音樂：開</button></div></div>
  <div id="pot"><span id="pt">大鍋菜</span><div><b id="pb"></b></div><p id="mem"></p></div>
  <div class="hud" id="log" aria-live="polite"></div>
  <div class="hud" id="acts"></div>
@@ -4370,6 +4372,7 @@ const CONFIG={
   quick:['新年快樂！','乾杯啦！','這道好吃欸','老闆加薪！','哈哈哈哈','我先乾，你隨意'],
   blessings:['明年抽卡十連五金','上班不塞車，下班不加班','身體健康，肝也健康','頭髮越來越多','老闆看到你就想加薪','明年換你當會長','吃不胖，錢變胖','上線都有人陪','發票每期都中'],
   shouts:['法克娛樂，最強！','今天不醉不歸！','老闆，加薪啦！','誰偷吃我的雞腿？','新年快樂，大家發財！'],
+  stun:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478'], // 舞台語音牽線用
   songs:['恭喜加薪歌','辦桌人生','騎車回家']
 };
 const {Scene,PerspectiveCamera,WebGLRenderer,Group,Mesh,MeshStandardMaterial,MeshBasicMaterial,BoxGeometry,CylinderGeometry,SphereGeometry,CapsuleGeometry,TorusGeometry,ConeGeometry,CircleGeometry,RingGeometry,PlaneGeometry,TubeGeometry,CatmullRomCurve3,InstancedMesh,Object3D,Color,Vector3,Vector2,Raycaster,HemisphereLight,DirectionalLight,PointLight,CanvasTexture,Points,BufferGeometry,BufferAttribute,PointsMaterial,Fog,SRGBColorSpace,ACESFilmicToneMapping,PCFShadowMap,AdditiveBlending,DoubleSide,LatheGeometry,RepeatWrapping,PMREMGenerator,RoomEnvironment,mergeGeometries,mqtt}=LIB;
@@ -4583,7 +4586,7 @@ const UPPER=new Set(['stir','drink','clink','use','eat','five','wave','glow','fl
 function cleanProfile(n){n=n||{};return{n:str(n.n,12).trim()||'神秘貴賓',t:['會員','會長','副會長','幹部','貴賓'].includes(n.t)?n.t:'會員',c:num(n.c|0,0,7),h:num(n.h|0,0,7),a:num(n.a|0,0,5),s:num(n.s|0,0,2)}}
 function addPlayer(id,prof){if(players.size>=60)return;prof=cleanProfile(prof);const P=makeChar(prof);const p={id,prof,P,x:0,z:6,r:PI,tx:0,tz:6,tr:PI,sit:-1,carry:-1,drink:0,tip:0,emo:'',et:0,walk:0,sp:0,seen:performance.now(),away:false,y:0,ride:-1,item:-1,fx:0,size:1,full:0,vx:0,vz:0};
  hot(P.g,{t:'player',id});scene.add(P.g);const el=document.createElement('div');el.className='tag'+(id===uid?' me':'');const bb=document.createElement('div');bb.className='bb';bb.hidden=true;const nm=document.createElement('div');nm.className='nm';if(prof.t!='會員'){const i=document.createElement('i');i.textContent=prof.t;nm.append(i)}nm.append(prof.n);el.append(bb,nm);$('labels').append(el);p.el=el;p.bb=bb;players.set(id,p);setCup(p);uiCount();return p}
-function removePlayer(id){const p=players.get(id);if(!p||p===me)return;scene.remove(p.P.g);p.P.g.traverse(o=>{if(o.isMesh&&o.material.vertexColors&&!o.parent?.name&&p.carry<0)o.geometry.dispose()});const i=clickable.indexOf(p.P.g);if(i>=0)clickable.splice(i,1);p.el.remove();players.delete(id);if(!p.bot)log(null,p.prof.n+' 先離席了');uiCount()}
+function removePlayer(id){const p=players.get(id);if(!p||p===me)return;setLive(p,false);dropOut(id);scene.remove(p.P.g);p.P.g.traverse(o=>{if(o.isMesh&&o.material.vertexColors&&!o.parent?.name&&p.carry<0)o.geometry.dispose()});const i=clickable.indexOf(p.P.g);if(i>=0)clickable.splice(i,1);p.el.remove();players.delete(id);if(!p.bot)log(null,p.prof.n+' 先離席了');uiCount()}
 function setCup(p){p.P.liq.material=M(DC[p.drink]||DC[0],.2)}
 function setCarry(p,k){if(p.carry===k)return;p.carry=k;p.P.carry.clear();if(k>=0){const d=makeDish(k);d.scale.setScalar(.8);p.P.carry.add(d)}}
 function emote(p,e){if(!(e in EMO_T))return;p.emo=e;p.et=EMO_T[e];p.e0=EMO_T[e]}
@@ -4630,7 +4633,7 @@ function tap(x,y){const r=hitAt(x,y);if(!r)return;const{h,p}=r;
  if(h.t=='table'){const t=TABLES[h.i];if(me.sit>=0&&Math.floor(me.sit/SEATS)==h.i)return eat(h.i);return walkTo(t.x,t.z,2.95,()=>me.carry>=0?serve(h.i):sitAt(h.i))}
  if(h.t=='scooter'){const c=SC[h.i];return me.ride>=0?0:walkTo(c.x,c.z,1.15,()=>ride(h.i))}
  const S=SPOTS[h.t];walkTo(S.x,S.z,S.r,S.go)}
-const SPOTS={kitchen:{x:13.3,z:-2.4,r:.5,name:'出菜口',go:kitchenMenu},drinks:{x:-13.4,z:3.6,r:.5,name:'飲料車',go:drinkMenu},pot:{x:10.2,z:-6.4,r:1.95,name:'大鍋菜',go:()=>stir()},chicken:{x:-9.6,z:-7,r:1.7,name:'轉雞頭',go:()=>spin()},shop:{x:15.7,z:9,r:.5,name:'小賣部',go:shopMenu},mic:{x:0,z:-11,r:.5,name:'舞台麥克風',go:()=>sing()}};
+const SPOTS={kitchen:{x:13.3,z:-2.4,r:.5,name:'出菜口',go:kitchenMenu},drinks:{x:-13.4,z:3.6,r:.5,name:'飲料車',go:drinkMenu},pot:{x:10.2,z:-6.4,r:1.95,name:'大鍋菜',go:()=>stir()},chicken:{x:-9.6,z:-7,r:1.7,name:'轉雞頭',go:()=>spin()},shop:{x:15.7,z:9,r:.5,name:'小賣部',go:shopMenu},mic:{x:0,z:-11,r:.5,name:'舞台麥克風',go:()=>micMenu()}};
 for(const[k,S]of Object.entries(SPOTS)){const o={kitchen:[13.6,2.9,-2.4],drinks:[-14.8,2.3,3.6],pot:[10.2,2.9,-6.4],chicken:[-9.6,2.5,-7],mic:[0,2.5,-11.5],shop:[16.8,2.9,9]}[k];const el=document.createElement('div');el.className='tag sign';const n=document.createElement('div');n.className='nm';n.textContent=S.name;el.append(n);$('labels').append(el);S.el=el;S.v=new Vector3(...o)}
 
 /* ===== 粒子 ===== */
@@ -4677,8 +4680,8 @@ const SONGS=[{b:.3,m:[[7,2],[7,1],[9,1],[7,2],[4,2],[2,1],[4,1],[7,2],[4,4],[4,2
 let singT=0;
 function voice(f,t,d){const o=AC.createOscillator(),lf=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*.96,t);o.frequency.linearRampToValueAtTime(f,t+.07);lf.frequency.value=5.6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.013,t+.3);lf.connect(lg).connect(o.frequency);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.05);g.gain.setValueAtTime(1,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d);g.connect(master);for(const[q,v,Q]of[[780,1.5,5],[1250,.9,7],[2800,.45,9]]){const b=AC.createBiquadFilter(),e=AC.createGain();b.type='bandpass';b.frequency.value=q;b.Q.value=Q;e.gain.value=v;o.connect(b).connect(e).connect(g)}o.start(t);lf.start(t);o.stop(t+d+.02);lf.stop(t+d+.02)}
-function singSong(k){const S=SONGS[k];let n=0;for(const[,l]of S.m)n+=l;const T=n*S.b;if(!AC||!sound)return T;const t0=AC.currentTime+.25;musicG.gain.cancelScheduledValues(AC.currentTime);musicG.gain.setTargetAtTime(0,AC.currentTime,.08);musicG.gain.setTargetAtTime(MUSIC_V,t0+T+.3,.5);
- let t=t0;for(const[m,l]of S.m){voice(330*2**(m/12),t,l*S.b*.95);t+=l*S.b}
+function singSong(k,mute){const S=SONGS[k];let n=0;for(const[,l]of S.m)n+=l;const T=n*S.b;if(!AC||!sound)return T;const t0=AC.currentTime+.25;musicG.gain.cancelScheduledValues(AC.currentTime);musicG.gain.setTargetAtTime(0,AC.currentTime,.08);musicG.gain.setTargetAtTime(speaker()?MUSIC_V*.3:MUSIC_V,t0+T+.3,.5);
+ let t=t0;for(const[m,l]of S.m){if(!mute)voice(330*2**(m/12),t,l*S.b*.95);t+=l*S.b}
  for(let i=0;i<n;i+=2){const c=S.c[Math.floor(i/8)%4],q=t0+i*S.b;note(82.5*2**(c/12),q,S.b*1.8,'triangle',.16);if(i%4==2){for(const h of[0,4,7])note(165*2**((c+h)/12),q,S.b*1.3,'triangle',.035);noise(q,.05,4800,.1)}else noise(q,.08,130,.45)}return T}
 const MUSIC_V=.34;
 /* 引擎聲，只有自己騎的時候聽得到 */
@@ -4694,12 +4697,14 @@ const net={clients:[],key:null,topic:'',seq:0,seen:new Set(),order:[],on:false,s
 const enc=new TextEncoder(),dec=new TextDecoder();
 async function netStart(){
  try{const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('weiya|'+room)));net.topic='weiya/'+[...h.slice(0,10)].map(b=>b.toString(16).padStart(2,'0')).join('');
- net.key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode('key|'+room)),'AES-GCM',false,['encrypt','decrypt'])}catch{$('net').textContent='需用 https 開啟才能連線';return}
+ net.key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode('key|'+room)),'AES-GCM',false,['encrypt','decrypt']);prepBye()}catch{$('net').textContent='需用 https 開啟才能連線';return}
  for(const url of window.__BROKERS||CONFIG.brokers){try{const c=mqtt.connect(url,{clientId:'wy'+uid+Math.random().toString(36).slice(2,5),reconnectPeriod:4000,connectTimeout:9000,keepalive:40,clean:true});net.clients.push(c);
   c.on('connect',()=>c.subscribe(net.topic,e=>{if(e)return;c.ready=true;hello()}));c.on('close',()=>{c.ready=false;uiCount()});c.on('error',()=>{});c.on('message',(t,m)=>recv(m))}catch{}}}
 let helloT=0;
 function hello(){const now=performance.now();uiCount();if(now-helloT<1500)return;helloT=now;net.synced=false;send('hi',{f:me.prof,p:pos()});setTimeout(()=>net.synced=true,5000)}
-async function send(k,d={}){if(!net.key||!net.clients.some(c=>c.ready))return;const id=uid+'.'+(++net.seq),iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},net.key,enc.encode(JSON.stringify({i:uid,q:net.seq,k,d}))));const b=new Uint8Array(12+ct.length);b.set(iv);b.set(ct,12);for(const c of net.clients)if(c.ready)c.publish(net.topic,b,{qos:0})}
+async function pack(k,d){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},net.key,enc.encode(JSON.stringify({i:uid,q:++net.seq,k,d}))));const b=new Uint8Array(12+ct.length);b.set(iv);b.set(ct,12);return b}
+const pub=b=>{for(const c of net.clients)if(c.ready)c.publish(net.topic,b,{qos:0})};
+async function send(k,d={}){if(net.left||!net.key||!net.clients.some(c=>c.ready))return;const b=await pack(k,d);if(!net.left)pub(b)}
 async function recv(b){if(b.length>20000)return;let m;try{m=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},net.key,b.slice(12))))}catch{return}
  if(!m||m.i===uid||typeof m.i!='string'||m.i.length>30)return;const id=m.i+'.'+m.q;if(net.seen.has(id))return;net.seen.add(id);net.order.push(id);if(net.order.length>3000)net.seen.delete(net.order.shift());
  try{handle(m.i,m.k,m.d||{},m.q)}catch(e){console.warn(e)}}
@@ -4711,7 +4716,7 @@ function applySnap(s){if(!s||!Array.isArray(s.t))return;TABLES.forEach((t,i)=>{c
 function handle(id,k,d,q){
  let p=players.get(id);
  if(k=='bye')return removePlayer(id);
- if(k=='hi'||k=='hb'){if(p&&JSON.stringify(p.prof)!=JSON.stringify(cleanProfile(d.f))){removePlayer(id);p=null}if(!p){if(players.has('bot'))removePlayer('bot');p=addPlayer(id,d.f);if(!p)return;setPos(p,d.p,q,true);log(null,`${p.prof.n} 入席了`);sfx('pop')}else setPos(p,d.p,q);p.seen=performance.now();p.away=!!d.w;
+ if(k=='hi'||k=='hb'){if(p&&JSON.stringify(p.prof)!=JSON.stringify(cleanProfile(d.f))){removePlayer(id);p=null}if(!p){if(players.has('bot'))removePlayer('bot');p=addPlayer(id,d.f);if(!p)return;setPos(p,d.p,q,true);log(null,`${p.prof.n} 入席了`);sfx('pop')}else setPos(p,d.p,q);p.seen=performance.now();p.away=!!d.w;setLive(p,!!d.m);
   if(k=='hi'){setTimeout(beatNow,rnd(700,50));setTimeout(()=>{if(isLeader())send('st',snapshot())},1000)}return}
  if(!p)return;p.seen=performance.now();
  if(k=='p')return setPos(p,d.p,q);
@@ -4720,11 +4725,56 @@ function handle(id,k,d,q){
  (EV[k]||(()=>{}))(p,d)}
 let lastP='';
 setInterval(()=>{if(!joined)return;const s=JSON.stringify(pos());if(s!=lastP){lastP=s;send('p',{p:pos()})}},170);
-function beatNow(){if(joined)send('hb',{f:me.prof,p:pos(),w:document.hidden?1:0})}
+function beatNow(){if(joined)send('hb',{f:me.prof,p:pos(),w:document.hidden?1:0,m:me.live?1:0})}
 setInterval(()=>{beatNow();const n=performance.now();for(const p of[...players.values()])if(p!==me&&!p.bot&&n-p.seen>(p.away?150000:32000))removePlayer(p.id);botCheck()},5000);
 setInterval(()=>{if(joined&&isLeader()&&players.size>1&&!players.has('bot')&&!document.hidden)send('st',snapshot())},25000);
 document.addEventListener('visibilitychange',()=>{beatNow();if(!document.hidden)audioOn0()});const audioOn0=()=>AC&&AC.resume();
-addEventListener('pagehide',()=>{send('bye')});
+// 離席訊息先加密備好，關網頁的瞬間才來得及送出
+const prepBye=async()=>{net.bye=await pack('bye',{})};
+// 直接寫進 WebSocket（自己組 MQTT PUBLISH 封包），不經過函式庫的排隊
+function rawPub(b){const t=enc.encode(net.topic),n=2+t.length+b.length,h=[0x30];let x=n;do{let y=x%128;x=x>>7;if(x)y|=128;h.push(y)}while(x);h.push(t.length>>8,t.length&255);const o=new Uint8Array(h.length+t.length+b.length);o.set(h);o.set(t,h.length);o.set(b,h.length+t.length);for(const c of net.clients)try{if(c.ready)c.stream.socket.send(o)}catch{}}
+addEventListener('pagehide',()=>{net.left=true;if(net.bye)rawPub(net.bye)});addEventListener('pageshow',e=>{if(e.persisted&&joined){net.left=false;prepBye();hello()}});
+
+/* ===== 舞台語音：只有台上一個人開麥，聲音直接傳給每位聽眾（WebRTC） ===== */
+const onStage=p=>Math.abs(p.x)<7&&p.z<-9.6;
+const speaker=()=>{for(const p of players.values())if(p.live)return p};
+const V={stream:null,out:new Map(),pc:null,sid:'',t0:0,tries:0,mute:false,chain:null,an:null,busy:false};
+const ice=()=>({iceServers:[{urls:CONFIG.stun}]});
+const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState=='complete')return ok();const t=setTimeout(ok,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState=='complete'){clearTimeout(t);ok()}})});
+async function micOn(){if(me.live||V.busy)return;const q=speaker();if(q)return flash(`${q.prof.n} 正在用麥克風，等他講完吧`);if(!onStage(me))return flash('要站上舞台才能開麥');
+ if(!navigator.mediaDevices?.getUserMedia)return flash('這個瀏覽器不支援麥克風，請用 Chrome、Edge 或 Safari');
+ V.busy=true;audioOn();try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(!onStage(me)||speaker()){st.getTracks().forEach(t=>t.stop());return}
+  V.stream=st;st.getTracks()[0].onended=()=>micOff();if(AC){const n=AC.createMediaStreamSource(st);V.an=AC.createAnalyser();V.an.fftSize=512;n.connect(V.an)}act('mic',{on:1});flash('開麥了！全場都聽得到你，走下舞台會自動關麥')}
+ catch(e){flash(e.name=='NotAllowedError'?'麥克風被擋住了，請點網址列左邊的圖示，允許使用麥克風':e.name=='NotFoundError'?'找不到麥克風，請確認有插好':'麥克風打不開，可能正被其他程式使用')}finally{V.busy=false}}
+function micOff(){V.stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});V.stream=null;V.an=null;for(const id of[...V.out.keys()])dropOut(id);if(me.live)act('mic',{on:0})}
+function dropOut(id){const o=V.out.get(id);if(o){o.pc.close();V.out.delete(id)}}
+function setLive(p,v){if(!!p.live===v)return;if(v&&p!==me&&me?.live){if(p.id<uid){micOff();flash(`${p.prof.n} 先拿到麥克風了`)}else return}
+ p.live=v;p.lvl=0;p.el.classList.toggle('live',v);log(null,v?`${p.prof.n} 開麥了，走近舞台聽得更清楚`:`${p.prof.n} 關麥了`);if(AC&&singT<=0)musicG.gain.setTargetAtTime(v?MUSIC_V*.3:MUSIC_V,AC.currentTime,.3);
+ if(p!==me){hangUp();V.tries=0;if(v)want(p)}liveUi()}
+function hangUp(){V.pc?.close();V.pc=null;V.sid='';if(V.chain){V.chain.src.disconnect();V.chain.el.srcObject=null;V.chain.out.disconnect();V.chain=null}V.an=V.stream?V.an:null}
+function want(p){V.pc?.close();V.pc=null;V.t0=performance.now();V.tries++;send('rtc',{to:p.id,t:'want'})}
+async function rtcMsg(p,d){
+ if(d.t=='want'&&me.live&&V.stream){dropOut(p.id);if(V.out.size>=40)return;const pc=new RTCPeerConnection(ice()),sid=Math.random().toString(36).slice(2);V.out.set(p.id,{pc,sid});pc.onconnectionstatechange=liveUi;const sn=pc.addTrack(V.stream.getTracks()[0],V.stream);await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(V.out.get(p.id)?.sid!==sid)return;send('rtc',{to:p.id,t:'offer',sid,sdp:pc.localDescription.sdp});
+  try{const q=sn.getParameters();if(q.encodings?.[0]){q.encodings[0].maxBitrate=40000;await sn.setParameters(q)}}catch{}}
+ if(d.t=='offer'&&p.live&&typeof d.sdp=='string'){hangUp();const pc=V.pc=new RTCPeerConnection(ice());V.sid=d.sid;pc.ontrack=e=>hear(e.streams[0]||new MediaStream([e.track]));pc.onconnectionstatechange=liveUi;await pc.setRemoteDescription({type:'offer',sdp:d.sdp});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);if(V.pc===pc)send('rtc',{to:p.id,t:'ans',sid:d.sid,sdp:pc.localDescription.sdp})}
+ if(d.t=='ans'){const o=V.out.get(p.id);if(o&&o.sid===d.sid&&o.pc.signalingState=='have-local-offer')await o.pc.setRemoteDescription({type:'answer',sdp:str(d.sdp,18000)})}}
+/* 喇叭音色、回音與殘響，再依距離調整大小聲 */
+let IR=null;function hear(st){audioOn();if(!AC)return;const el=new Audio();el.muted=true;el.srcObject=st;el.play?.().catch(()=>{});
+ if(!IR){const n=AC.sampleRate*1.9|0;IR=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const a=IR.getChannelData(c);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.exp(-i/n*5.5)}}
+ const src=AC.createMediaStreamSource(st),F=(t,f,g=0,q=.7)=>{const b=AC.createBiquadFilter();b.type=t;b.frequency.value=f;b.gain.value=g;b.Q.value=q;return b},G=v=>{const g=AC.createGain();g.gain.value=v;return g};
+ const hp=F('highpass',170),pk=F('peaking',2100,5,.9),lp=F('lowpass',8500),cp=AC.createDynamicsCompressor(),dry=G(1),d1=AC.createDelay(1),fb=G(.34),dl=F('lowpass',2600),eg=G(.42),cv2=AC.createConvolver(),wet=G(.3),out=G(0),an=AC.createAnalyser();
+ d1.delayTime.value=.23;cv2.buffer=IR;an.fftSize=512;src.connect(hp).connect(pk).connect(cp).connect(lp);cp.connect(an);lp.connect(dry).connect(out);lp.connect(d1);d1.connect(dl).connect(fb).connect(d1);dl.connect(eg).connect(out);lp.connect(cv2).connect(wet).connect(out);out.connect(AC.destination);
+ V.an=an;V.chain={src,el,out,wet,eg,dry,lp}}
+const lvBuf=new Float32Array(512);let vT=0,wvT=0;
+const hearVol=()=>{const d=Math.hypot(me.x-clamp(me.x,-6,6),Math.max(0,me.z+9.5)),k=clamp(d/26,0,1);return{g:1.25*(1-k)**1.7+.07,k}};
+function voiceTick(dt){const p=speaker();if(me.live&&!onStage(me)){micOff();flash('離開舞台，麥克風已經關掉了')}if(!p)return;
+ if(V.an){V.an.getFloatTimeDomainData(lvBuf);let q=0;for(const v of lvBuf)q+=v*v;p.lvl+=(Math.min(1,Math.sqrt(q/512)*7)-p.lvl)*Math.min(1,dt*12)}
+ if(V.chain){const{g,k}=hearVol(),t=AC.currentTime,c=V.chain;c.out.gain.setTargetAtTime(V.mute?0:g,t,.12);c.dry.gain.setTargetAtTime(1-k*.55,t,.12);c.wet.gain.setTargetAtTime(.22+k*.5,t,.12);c.lp.frequency.setTargetAtTime(8500-k*6000,t,.12)}
+ // 講話時喇叭震動、飄出音波
+ if(p.lvl>.12&&(wvT-=dt)<0){wvT=.16;for(const q of[-6.2,6.2])part(q+rnd(.3,-.3),1.8,-10.7,q*.12,rnd(1.2,.5),2.2,pick(['#ffe08a','#fff','#ff9ac0']),.9,-.2,2)}
+ if((vT-=dt)<0){vT=1.5;if(p!==me){const st=V.pc?.connectionState,age=performance.now()-V.t0;if(st!='connected'&&(age>9000||st=='failed')){if(V.tries<5)want(p);else if(V.tries==5){V.tries++;flash(`收不到 ${p.prof.n} 的聲音，你的網路可能擋住了直接連線，可以換個網路再試`)}}}liveUi()}}
+function liveUi(){const p=speaker(),b=$('b-live');b.hidden=!p;if(!p)return;b.textContent=p===me?`你正在廣播，${[...V.out.values()].filter(o=>o.pc.connectionState=='connected').length} 人聽得到`:V.mute?`${p.prof.n} 廣播中（已靜音）`:V.pc?.connectionState=='connected'?`${p.prof.n} 廣播中，點我靜音`:`正在接上 ${p.prof.n} 的聲音`}
+$('b-live').onclick=()=>{const p=speaker();if(p&&p!==me){V.mute=!V.mute;liveUi()}};
 
 /* ===== 共同事件：自己觸發和別人觸發都走這裡 ===== */
 let potV=0,disco=0;const mem={toast:0,dish:0,red:0};
@@ -4732,6 +4782,8 @@ const act=(k,d={})=>{EV[k](me,d);send(k,d);botReply(k,d)};
 const doEmo=e=>{emote(me,e);send('e',{e})};
 const to=d=>players.get(d.to);
 const EV={
+ mic(p,d){setLive(p,!!d.on)},
+ rtc(p,d){if(d.to===uid)rtcMsg(p,d).catch(e=>console.warn(e))},
  say(p,d){const t=str(d.t,80).trim();if(!t)return;say(p,t);log(p.prof.n,t);if(p!==me)sfx('pop')},
  serve(p,d){const t=TABLES[d.t|0],s=num(d.s|0,0,4);if(!t)return;const k=num(d.k|0,0,DISH.length-1);t.dishes[s]={k,b:BITES};renderTable(t);const[x,z]=slotPos(s);burst(t.x+x,1.3,t.z+z,12,1.6,['#fff','#ffe9b0'],.8,-1);mem.dish++;uiPot();sfx('pop');log(null,`${p.prof.n} 上了一道「${CONFIG.dishes[k]}」`)},
  eat(p,d){const t=TABLES[d.t|0],s=num(d.s|0,0,4),q=t?.dishes[s];emote(p,'eat');sfx('yum');if(!q)return;const[x,z]=slotPos(s);const m=new Mesh(sph(.07),M('#e8b060',.5));fly(m,[t.x+x,1.1,t.z+z],head(p),.45);if(--q.b<=0)t.dishes[s]=null;renderTable(t)},
@@ -4752,7 +4804,7 @@ const EV={
  five(p,d){const o=to(d);if(!o)return;face(p,o);emote(p,'five');emote(o,'five');const a=head(p),b=head(o);setTimeout(()=>{burst((a[0]+b[0])/2,a[1]+.2,(a[2]+b[2])/2,18,2.4);sfx('pop')},350);log(null,`${p.prof.n} 和 ${o.prof.n} 擊掌`)},
  stir(p){emote(p,'stir');if(potDone)return;potV=Math.min(100,potV+4);ladleS=1;burst(10.2,1.5,-6.4,6,1.3,['#fff','#ffe1b5'],1,-1.4);if(potV>=100){potDone=true;big('大鍋菜煮好了！\n全場吃飽飽');for(const q of players.values())if(!q.away){q.full=FULL_T;q.tip=0;emote(q,'eat')}setTimeout(()=>flash(`你喝了一碗大鍋菜：${FULL_T} 秒內跑得更快，酒也醒了`),1500);sfx('tada');for(let i=0;i<7;i++)setTimeout(firework,i*420);TABLES.forEach(t=>{const s=t.dishes.indexOf(null);if(s>=0){t.dishes[s]={k:1,b:BITES};renderTable(t)}});setTimeout(()=>{potV=0;potDone=false;uiPot()},5000)}uiPot()},
  spin(p,d){const o=to(d);if(spinS.t>0)return;sfx('gong');log(null,`${p.prof.n} 轉了雞頭，會對到誰呢`);const tx=o?o.x:p.x,tz=o?o.z:p.z;spinS={t:4,from:cockS.rotation.y%(PI*2),to:Math.atan2(-(tz+7),tx+9.6)+PI*10,o:o||p,c:num(d.c|0,1,PRIZES.length-1)}},
- sing(p,d){if(singT>0)return;const k=num(d.s|0,0,SONGS.length-1),T=singSong(k);singT=T+.5;emote(p,'sing');p.et=p.e0=T;disco=T;big(`${p.prof.n} 獻唱\n〈${CONFIG.songs[k]}〉`);log(null,`${p.prof.n} 上台唱〈${CONFIG.songs[k]}〉，揮螢光棒支持一下`)},
+ sing(p,d){if(singT>0)return;const k=num(d.s|0,0,SONGS.length-1),T=singSong(k,!!p.live);singT=T+.5;emote(p,'sing');p.et=p.e0=T;disco=T;big(`${p.prof.n} 獻唱\n〈${CONFIG.songs[k]}〉`);log(null,`${p.prof.n} 上台唱〈${CONFIG.songs[k]}〉，揮螢光棒支持一下`)},
  fw(p){for(let i=0;i<4;i++)setTimeout(firework,i*380);log(null,`${p.prof.n} 放煙火`)},
  photo(p){if(photoT)return;startPhoto();log(null,`${p.prof.n} 揪大家合照`)}
 };
@@ -4783,6 +4835,7 @@ function serve(i){if(me.carry<0)return;const t=TABLES[i],s=t.dishes.indexOf(null
 let eatCd=0;function eat(i){const n=performance.now();if(n<eatCd)return;const t=TABLES[i],L=t.dishes.map((d,s)=>d?s:-1).filter(s=>s>=0);if(!L.length){flash('桌上空空的，去出菜口端一道來');return}eatCd=n+650;act('eat',{t:i,s:pick(L)})}
 let stirCd=0;function stir(){const n=performance.now();if(n<stirCd)return;stirCd=n+450;me.r=Math.atan2(10.2-me.x,-6.4-me.z);act('stir')}
 function spin(){if(spinS.t>0)return;const L=[...players.values()].filter(p=>!p.away);act('spin',{to:pick(L).id,c:Math.floor(rnd(PRIZES.length,1))})}
+function micMenu(){menu('舞台麥克風',[[me.live?'關麥克風':'開麥講話',()=>me.live?micOff():micOn()],[me.live?'放伴奏，自己唱':'唱一首',()=>sing()]])}
 function sing(){if(singT>0)return flash('等這首唱完再上');me.r=0;act('sing',{s:Math.floor(rnd(SONGS.length))})}
 
 /* ===== 介面 ===== */
@@ -4809,7 +4862,7 @@ function updActs(){if(!me)return;const L=[];const nearT=me.sit>=0?Math.floor(me.
  else if(nearT>=0){if(TABLES[nearT].dishes.some(Boolean))L.push(['吃一口',()=>eat(nearT)]);if(me.sit<0)L.push(['坐下',()=>sitAt(nearT),1])}
  if(me.sit>=0)L.push(['站起來',stand,1]);
  const at=(k,r)=>me.sit<0&&Math.hypot(SPOTS[k].x-me.x,SPOTS[k].z-me.z)<r;
- if(at('kitchen',2.6)&&me.carry<0)L.push(['端菜',kitchenMenu]);if(at('drinks',2))L.push(['換飲料',drinkMenu]);if(at('pot',2.6))L.push(['攪大鍋菜',stir]);if(at('chicken',2.3))L.push(['轉雞頭',spin]);if(at('mic',2.2))L.push(['唱一首',sing]);
+ if(at('kitchen',2.6)&&me.carry<0)L.push(['端菜',kitchenMenu]);if(at('drinks',2))L.push(['換飲料',drinkMenu]);if(at('pot',2.6))L.push(['攪大鍋菜',stir]);if(at('chicken',2.3))L.push(['轉雞頭',spin]);if(me.live)L.push(['關麥克風',micOff]);else if(onStage(me)&&me.ride<0)L.push(['開麥講話',micOn]);if(at('mic',2.2))L.push([me.live?'放伴奏':'唱一首',sing]);
  if(at('shop',2.4))L.push(['挑道具',shopMenu]);
  if(me.ride>=0){L.length=0;if(me.ride<SC.length){L.push(['叭叭',()=>act('horn')]);L.push(['翹孤輪',()=>doEmo('wheelie')])}L.push(['下車',dismount,1])}
  else if(me.sit<0){const c=SC.find(c=>Math.hypot(c.x-me.x,c.z-me.z)<1.9);if(c)L.push([driver(c.i)?'坐後座':'騎車',()=>ride(c.i)])}
@@ -4899,7 +4952,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=inne
 addEventListener('resize',resize);resize();
 let T=0,uiT=0;
 function step(dt){T+=dt;
- if(joined){stepMe(dt);for(const p of players.values())if(p!==me)stepOther(p,dt);photoTick(dt);gatherTick(dt);if((uiT-=dt)<0){uiT=.15;updActs()}}
+ if(joined){stepMe(dt);for(const p of players.values())if(p!==me)stepOther(p,dt);photoTick(dt);gatherTick(dt);voiceTick(dt);if((uiT-=dt)<0){uiT=.15;updActs()}}
  for(const p of players.values())animate(p,dt,T);
  singT=Math.max(0,singT-dt);
  for(const c of SC){const d=driver(c.i);let wh=0;if(d){c.x=d.x;c.z=d.z;c.r=d.r;if(d.emo=='wheelie')wh=-Math.sin(clamp(1-d.et/d.e0,0,1)*PI)*.75;d.P.b.rotation.x=wh;if((d.spd||0)>4&&Math.random()<dt*22)part(c.x-Math.sin(c.r)*.9,.25,c.z-Math.cos(c.r)*.9,rnd(.5,-.5),.5,rnd(.5,-.5),'#bdb6c4',.8,-.2,1)}c.y+=(groundY(c.x,c.z)-c.y)*Math.min(1,dt*14);c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.r;c.w.rotation.z=0;c.g.rotation.x=0;c.g.children[0].position.y=wh?-wh*.35:0;c.w.rotation.set(0,-PI/2,-wh);c.full=!!d}
