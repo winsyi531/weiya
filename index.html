@@ -73,6 +73,13 @@ button.pill:hover{background:#ffe2ab}
 #menu .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;width:min(376px,calc(100vw - 44px))}
 #menu .g button{min-height:46px;background:#f5dfba;border-radius:6px;font-weight:700;font-size:14px;padding:5px}
 #menu .g button:hover{background:var(--gold)}
+/* 鍵帽提示：只在有滑鼠鍵盤的裝置顯示 */
+kbd{display:none;font:800 12px/1 var(--sans);min-width:20px;height:20px;padding:0 5px;border-radius:5px;align-items:center;justify-content:center;margin-left:8px;vertical-align:2px;background:var(--paper);color:var(--deep);box-shadow:0 2px 0 rgba(60,12,20,.45)}
+.alt kbd,#bar kbd,#menu kbd{background:#fffaf0;box-shadow:0 2px 0 #c9a36a}
+#toast kbd{box-shadow:0 2px 0 #a8741a}
+@media(hover:hover) and (pointer:fine){kbd{display:inline-flex}
+#menu .g button{position:relative;padding:5px 24px 5px 6px}#menu .g kbd{position:absolute;right:5px;top:5px;margin:0;min-width:17px;height:17px;font-size:11px;padding:0 3px}
+.tag.near::before{content:attr(data-k);font:800 14px/1 var(--sans);background:var(--red);color:#fff;border-radius:6px;padding:6px 10px;margin-bottom:4px;box-shadow:0 3px 0 var(--deep)}}
 #toast{position:fixed;z-index:11;top:112px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;border-radius:8px;padding:13px 18px;font-weight:700;font-size:16px;text-align:center;max-width:calc(100vw - 24px);box-shadow:0 8px 30px rgba(0,0,0,.4)}
 #toast button{background:var(--gold);color:var(--ink);height:44px;border-radius:22px;padding:0 20px;font-weight:900;margin-top:10px}
 #big{position:fixed;z-index:10;left:0;right:0;top:21%;text-align:center;font:900 clamp(34px,8vw,76px)/1.2 var(--serif);color:#ffe08a;text-shadow:0 4px 0 var(--deep),0 0 30px #000;pointer-events:none;padding:0 14px;white-space:pre-line}
@@ -98,7 +105,7 @@ button.pill:hover{background:#ffe2ab}
   <div><span class="lb">髮型</span><div class="opts" id="o-h"></div></div>
   <div><span class="lb">配件</span><div class="opts" id="o-a"></div></div>
   <button class="go" type="submit">入席</button>
-  <p class="hint">點地板走路，點人可以敬酒，點桌子入座，點機車就能騎。拖曳可轉視角，滾輪可縮放。</p>
+  <p class="hint">點地板走路，點人可以敬酒，點桌子入座，點機車就能騎。拖曳可轉視角，滾輪可縮放。用鍵盤的話，WASD 走路，按鈕上的小鍵帽就是快捷鍵。</p>
  </div></form></div>
 <div id="game" hidden>
  <div class="hud" id="top"><span class="pill"><span class="dot" id="dot"></span><span id="net">連線中</span></span>
@@ -106,7 +113,7 @@ button.pill:hover{background:#ffe2ab}
  <div id="pot"><span id="pt">大鍋菜</span><div><b id="pb"></b></div><p id="mem"></p></div>
  <div class="hud" id="log" aria-live="polite"></div>
  <div class="hud" id="acts"></div>
- <div class="hud" id="bar"><button id="b-emo">動作</button><form id="cf"><input id="ci" maxlength="80" placeholder="說點什麼" autocomplete="off" aria-label="聊天訊息"><button>送出</button></form><button id="b-all">揪全場乾杯</button></div>
+ <div class="hud" id="bar"><button id="b-emo">動作</button><form id="cf"><input id="ci" maxlength="80" placeholder="說點什麼（Enter）" autocomplete="off" aria-label="聊天訊息"><button>送出</button></form><button id="b-all">揪全場乾杯</button></div>
 </div>
 <div id="menu" hidden></div><div id="toast" hidden role="alert"></div><div id="big" hidden></div>
 <div id="photo" hidden><img id="pimg" alt="尾牙大合照"><div><a id="pdl" download="weiya.png">下載照片</a><button id="pcl">關閉</button></div></div>
@@ -4616,7 +4623,24 @@ function stand(){const t=TABLES[Math.floor(me.sit/SEATS)],a=(me.sit%SEATS)/SEATS
 function seatPos(i){const t=TABLES[Math.floor(i/SEATS)],a=(i%SEATS)/SEATS*PI*2+PI/8;return[t.x+Math.cos(a)*SEAT_R,t.z+Math.sin(a)*SEAT_R,Math.atan2(-Math.cos(a),-Math.sin(a))]}
 function sitAt(ti){const used=new Set([...players.values()].map(p=>p.sit));let b=-1,bd=1e9;for(let i=0;i<SEATS;i++){const s=ti*SEATS+i;if(used.has(s))continue;const[x,z]=seatPos(s),d=Math.hypot(x-me.x,z-me.z);if(d<bd){bd=d;b=s}}if(b<0){flash('這桌坐滿了，換一桌吧');return}me.goal=null;if(me.ride>=0)dismount();me.sit=b;[me.x,me.z,me.r]=seatPos(b)}
 const keys={};
-addEventListener('keydown',e=>{if(!joined||/INPUT|SELECT/.test(document.activeElement?.tagName))return;keys[e.code]=1;if(e.code=='Enter'&&document.activeElement?.tagName!='BUTTON'){e.preventDefault();$('ci').focus()}if(e.code=='Escape')closeMenu();if(!e.repeat&&joined){if(e.code=='KeyE')useItem();if(e.code=='Space'&&me.ride>=0&&me.ride<SC.length&&document.activeElement?.tagName!='BUTTON')act('horn')}});
+/* 快捷鍵：畫面上的按鈕各自綁一個鍵，按鈕上的小鍵帽就是提示 */
+const KEYN={KeyF:'F',KeyR:'R',KeyE:'E',KeyQ:'Q',KeyC:'C',KeyV:'V',KeyG:'G',KeyT:'T',Space:'空白鍵',Enter:'Enter'};
+const KEYOF={上菜:'KeyF',吃一口:'KeyF',端菜:'KeyF',騎車:'KeyF',坐後座:'KeyF',翹孤輪:'KeyF',叭叭:'Space',坐下:'KeyR',站起來:'KeyR',下車:'KeyR',放回去:'KeyR',唱一首:'KeyR',放伴奏:'KeyR'};
+let keyMap={};
+const kcap=(b,n)=>{const k=document.createElement('kbd');k.textContent=n;k.setAttribute('aria-hidden','true');b.append(k);return b};
+addEventListener('keydown',e=>{if(!joined||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT/.test(document.activeElement?.tagName))return;keys[e.code]=1;const onBtn=document.activeElement?.tagName=='BUTTON';
+ if(e.code=='Escape'){closeMenu();$('photo').hidden=true;return}
+ if(onBtn&&(e.code=='Enter'||e.code=='Space'))return;
+ if(e.code=='Enter'){e.preventDefault();$('ci').focus();return}
+ if(e.code=='Space')e.preventDefault();
+ if(e.repeat||photoT)return;
+ const dg=/^(?:Digit|Numpad)([1-9])$/.exec(e.code);if(dg&&!$('menu').hidden){$('menu').querySelectorAll('.g button')[dg[1]-1]?.click();return}
+ if(e.code=='KeyQ'&&!$('toast').hidden&&$('toast').querySelector('button')){$('toast').querySelector('button').click();return}
+ if(e.code=='KeyT'){$('menu').hidden?$('b-emo').click():closeMenu();return}
+ if(e.code=='KeyG'){$('b-all').click();return}
+ const f=keyMap[e.code];if(f){audioOn();f()}});
+// 用滑鼠點過按鈕後把焦點還給遊戲，空白鍵才不會重複按到同一顆
+addEventListener('click',e=>{if(joined&&e.detail>0&&e.target.closest?.('button'))document.activeElement?.blur()});
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 
 /* ===== 鏡頭與滑鼠 ===== */
@@ -4846,13 +4870,14 @@ function sing(){if(singT>0)return flash('等這首唱完再上');me.r=0;act('sin
 /* ===== 介面 ===== */
 function log(n,t){const d=document.createElement('div');if(n){const b=document.createElement('b');b.textContent=n+'：';d.append(b)}d.append(t);$('log').append(d);while($('log').children.length>8)$('log').firstChild.remove();setTimeout(()=>d.remove(),16000)}
 let bigT;function big(t){$('big').textContent=t;$('big').hidden=false;clearTimeout(bigT);bigT=setTimeout(()=>$('big').hidden=true,2900)}
-let toT;function ask(t,btn,fn){const e=$('toast');e.textContent=t;if(btn){const b=document.createElement('button');b.textContent=btn;b.onclick=()=>{e.hidden=true;fn()};e.append(document.createElement('br'),b)}e.hidden=false;clearTimeout(toT);toT=setTimeout(()=>e.hidden=true,btn?9000:3800)}
+let toT;function ask(t,btn,fn){const e=$('toast');e.textContent=t;if(btn){const b=document.createElement('button');b.textContent=btn;kcap(b,'Q');b.onclick=()=>{e.hidden=true;fn()};e.append(document.createElement('br'),b)}e.hidden=false;clearTimeout(toT);toT=setTimeout(()=>e.hidden=true,btn?9000:3800)}
 const flash=t=>ask(t);
 function closeMenu(){$('menu').hidden=true}
-function menu(title,items){const m=$('menu');m.replaceChildren();const h=document.createElement('h2');h.append(title);const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','關閉');x.onclick=closeMenu;h.append(x);const g=document.createElement('div');g.className='g';for(const[t,f]of items){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{closeMenu();f()};g.append(b)}m.append(h,g);m.hidden=false}
+function menu(title,items){const m=$('menu');m.replaceChildren();const h=document.createElement('h2');h.append(title);const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','關閉');x.onclick=closeMenu;h.append(x);const g=document.createElement('div');g.className='g';for(const[i,[t,f]]of items.entries()){const b=document.createElement('button');b.textContent=t;if(i<9)kcap(b,i+1);b.onclick=()=>{closeMenu();f()};g.append(b)}m.append(h,g);m.hidden=false}
 function kitchenMenu(){me.r=PI/2;menu('要端哪一道？',CONFIG.dishes.map((n,k)=>[n,()=>{setCarry(me,k);flash(`端好「${n}」，點一張桌子上菜`)}]))}
 function drinkMenu(){me.r=-PI/2;menu('換一杯飲料',CONFIG.drinks.map(([n,a],k)=>[n+(a?'（酒）':''),()=>{me.drink=k;setCup(me);setItem(me,-1);act('drink');sip();flash(`拿到「${n}」，按「喝一口」可以邊走邊喝`)}]))}
 function playerMenu(o){menu(o.prof.n,[['敬酒',()=>nearFree(o,()=>{act('toast',{to:o.id});sip()})],['夾菜給他',()=>nearFree(o,()=>act('food',{to:o.id,k:Math.floor(rnd(DISH.length))}))],['發紅包',()=>nearFree(o,()=>act('red',{to:o.id,b:Math.floor(rnd(CONFIG.blessings.length))}))],['擊掌',()=>nearFree(o,()=>act('five',{to:o.id}))]])}
+kcap($('b-emo'),'T');kcap($('b-all'),'G');
 $('b-emo').onclick=()=>menu('動作與短句',[...Object.entries(EMOTES).map(([k,n])=>[n,()=>doEmo(k)]),['放煙火',()=>act('fw')],...CONFIG.quick.map(t=>[t,()=>act('say',{t})])]);
 let allCd=0;$('b-all').onclick=()=>{const n=performance.now();if(n<allCd)return;allCd=n+4000;act('gather')};
 $('b-photo').onclick=()=>act('photo');
@@ -4867,13 +4892,15 @@ function updActs(){if(!me)return;const L=[];const nearT=me.sit>=0?Math.floor(me.
  else if(nearT>=0){if(TABLES[nearT].dishes.some(Boolean))L.push(['吃一口',()=>eat(nearT)]);if(me.sit<0)L.push(['坐下',()=>sitAt(nearT),1])}
  if(me.sit>=0)L.push(['站起來',stand,1]);
  const at=(k,r)=>me.sit<0&&Math.hypot(SPOTS[k].x-me.x,SPOTS[k].z-me.z)<r;
- if(at('kitchen',2.6)&&me.carry<0)L.push(['端菜',kitchenMenu]);if(at('drinks',2))L.push(['換飲料',drinkMenu]);if(at('pot',2.6))L.push(['攪大鍋菜',stir]);if(at('chicken',2.3))L.push(['轉雞頭',spin]);if(me.live)L.push(['關麥克風',micOff]);else if(onStage(me)&&me.ride<0)L.push(['開麥講話',micOn]);if(at('mic',2.2))L.push([me.live?'放伴奏':'唱一首',sing]);
- if(at('shop',2.4))L.push(['挑道具',shopMenu]);
+ if(at('kitchen',2.6)&&me.carry<0)L.push(['端菜',kitchenMenu,0,0,SPOTS.kitchen.el]);if(at('drinks',2))L.push(['換飲料',drinkMenu,0,0,SPOTS.drinks.el]);if(at('pot',2.6))L.push(['攪大鍋菜',stir,0,0,SPOTS.pot.el]);if(at('chicken',2.3))L.push(['轉雞頭',spin,0,0,SPOTS.chicken.el]);if(me.live)L.push(['關麥克風',micOff]);else if(onStage(me)&&me.ride<0)L.push(['開麥講話',micOn,0,0,SPOTS.mic.el]);if(at('mic',2.2))L.push([me.live?'放伴奏':'唱一首',sing]);
+ if(at('shop',2.4))L.push(['挑道具',shopMenu,0,0,SPOTS.shop.el]);
  if(me.ride>=0){L.length=0;if(me.ride<SC.length){L.push(['叭叭',()=>act('horn')]);L.push(['翹孤輪',()=>doEmo('wheelie')])}L.push(['下車',dismount,1])}
- else if(me.sit<0){const c=SC.find(c=>Math.hypot(c.x-me.x,c.z-me.z)<1.9);if(c)L.push([driver(c.i)?'坐後座':'騎車',()=>ride(c.i)])}
- if(me.carry<0)L.push(me.item>=0?[ITEMS[me.item].v,useItem]:['喝一口',useItem,1]);
- let o=null,bd=me.ride>=0?0:2.4;for(const p of players.values())if(p!==me){const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<bd){bd=d;o=p}}if(o)L.push([`敬 ${o.prof.n} 一杯`,()=>{act('toast',{to:o.id});sip()}]);
- const k=L.map(a=>a[0]).join()+nearT+(o?.id||'');if(k==actKey)return;actKey=k;$('acts').replaceChildren(...L.slice(0,5).map(([t,f,alt])=>{const b=document.createElement('button');b.textContent=t;if(alt)b.className='alt';b.onclick=f;return b}))}
+ else if(me.sit<0){const c=SC.find(c=>Math.hypot(c.x-me.x,c.z-me.z)<1.9);if(c)L.push([driver(c.i)?'坐後座':'騎車',()=>ride(c.i),0,0,c.el])}
+ if(me.carry<0)L.push(me.item>=0?[ITEMS[me.item].v,useItem,0,'KeyE']:['喝一口',useItem,1,'KeyE']);
+ let o=null,bd=me.ride>=0?0:2.4;for(const p of players.values())if(p!==me){const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<bd){bd=d;o=p}}if(o)L.push([`敬 ${o.prof.n} 一杯`,()=>{act('toast',{to:o.id});sip()},0,'KeyQ']);
+ const k=L.map(a=>a[0]).join()+nearT+(o?.id||'')+SC.findIndex(c=>L.some(a=>a[4]===c.el));if(k==actKey)return;actKey=k;keyMap={};for(const e of document.querySelectorAll('.tag.near'))e.classList.remove('near');
+ const use=L.slice(0,5);for(const a of use){const w=a[3]||KEYOF[a[0]]||'KeyF';a[5]=[w,'KeyF','KeyR','KeyC','KeyV'].find(c=>!keyMap[c]);keyMap[a[5]]=a[1];if(a[4]){a[4].classList.add('near');a[4].dataset.k=KEYN[a[5]]}}
+ $('acts').replaceChildren(...use.map(([t,f,alt,,,c])=>{const b=document.createElement('button');b.textContent=t;if(alt)b.className='alt';b.onclick=f;return kcap(b,KEYN[c])}))}
 
 /* ===== 合照 ===== */
 let photoT=0,photoShot=false;
