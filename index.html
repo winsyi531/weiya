@@ -99,7 +99,7 @@ button.pill:hover{background:#ffe2ab}
  </div></form></div>
 <div id="game" hidden>
  <div class="hud" id="top"><span class="pill"><span class="dot" id="dot"></span><span id="net">連線中</span></span>
-  <div class="btns"><button class="pill" id="b-inv">邀請朋友</button><button class="pill" id="b-photo">大合照</button><button class="pill" id="b-snd">音樂：開</button></div></div>
+  <div class="btns"><button class="pill" id="b-inv">邀請朋友</button><button class="pill" id="b-photo">大合照</button><button class="pill" id="b-q">畫質</button><button class="pill" id="b-snd">音樂：開</button></div></div>
  <div id="pot"><span id="pt">大鍋菜</span><div><b id="pb"></b></div><p id="mem"></p></div>
  <div class="hud" id="log" aria-live="polite"></div>
  <div class="hud" id="acts"></div>
@@ -4377,15 +4377,18 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), num=(v,a,b,d=0)=>Number.isFinite
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 /* ===== 場景 ===== */
-const renderer=new WebGLRenderer({canvas:$('c'),antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFShadowMap;
+let renderer;try{renderer=new WebGLRenderer({canvas:$('c'),antialias:true})}catch(e){document.querySelector('.form').textContent='這個瀏覽器沒辦法顯示 3D 畫面。請到瀏覽器設定開啟「硬體加速」，或換用最新版 Chrome、Edge 再試。';throw e}
+/* 畫質：省電最涼，精緻最漂亮。idle 是沒操作時的幀數，busy 是走路或轉視角時的幀數 */
+const QUAL={省電:{idle:24,busy:30,pr:.85,sh:4},一般:{idle:30,busy:60,pr:1,sh:2},精緻:{idle:60,busy:60,pr:1.75,sh:1}};
+let qn=store.get('wy-q');if(!QUAL[qn])qn='一般';
+renderer.setPixelRatio(Math.min(devicePixelRatio,QUAL[qn].pr));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 renderer.toneMapping=ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 const scene=new Scene();scene.background=new Color('#1b2850');scene.fog=new Fog('#1b2850',38,85);
 scene.environment=new PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.35;
 const cam=new PerspectiveCamera(42,1,.1,140);
 scene.add(new HemisphereLight('#ffd9b0','#4a3550',.8));
-const sun=new DirectionalLight('#ffdcae',2.1);sun.position.set(9,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sun=new DirectionalLight('#ffdcae',2.1);sun.position.set(9,22,13);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
 Object.assign(sun.shadow.camera,{left:-22,right:22,top:20,bottom:-20,near:1,far:60});sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;scene.add(sun);
 const stageL=new PointLight('#ff9b55',60,18,1.8);stageL.position.set(0,5,-9);scene.add(stageL);
 
@@ -4732,7 +4735,7 @@ function photoTick(dt){if(!photoT)return;const b=Math.ceil(photoT);photoT=Math.m
  if(photoT<1.2&&me.photo&&Math.hypot(me.x-me.photo[0],me.z-me.photo[1])>.15){[me.x,me.z]=me.photo;me.goal=null}
  if(photoT<1&&me.emo!='yeah'){me.r=0;doEmo('yeah')}
  if(photoT<=0&&!photoShot){photoShot=true;me.photo=null;shoot()}}
-function shoot(){$('big').hidden=true;const w=innerWidth,h=innerHeight,pr=renderer.getPixelRatio();renderer.setPixelRatio(1);renderer.setSize(1600,900,false);cam.aspect=16/9;cam.fov=42;mic.visible=false;cam.position.set(0,3.5,-.3);cam.lookAt(0,3.55,-12.5);cam.updateProjectionMatrix();cam.updateMatrixWorld();renderer.render(scene,cam);
+function shoot(){$('big').hidden=true;const w=innerWidth,h=innerHeight,pr=renderer.getPixelRatio();renderer.setPixelRatio(1);renderer.setSize(1600,900,false);cam.aspect=16/9;cam.fov=42;mic.visible=false;renderer.shadowMap.needsUpdate=true;cam.position.set(0,3.5,-.3);cam.lookAt(0,3.55,-12.5);cam.updateProjectionMatrix();cam.updateMatrixWorld();renderer.render(scene,cam);
  const c=document.createElement('canvas');c.width=1680;c.height=1080;const g=c.getContext('2d');g.fillStyle='#fff3dc';g.fillRect(0,0,1680,1080);g.drawImage(cv,40,40,1600,900);
  g.textAlign='center';g.font='700 21px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';for(const p of players.values()){const v=new Vector3(p.P.g.position.x,p.P.g.position.y+1.72,p.P.g.position.z).project(cam);if(v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1)continue;const x=40+(v.x+1)*800,y=40+(1-v.y)*450;g.lineWidth=5;g.strokeStyle='rgba(60,12,20,.85)';g.strokeText(p.prof.n,x,y);g.fillStyle='#fff';g.fillText(p.prof.n,x,y)}
  g.fillStyle='#b5172a';g.textBaseline='middle';g.font=SERIF.replace('{}',50);g.textAlign='left';g.fillText(CONFIG.title+' 尾牙大合照',48,1012);g.font='700 28px sans-serif';g.textAlign='right';const D=new Date();g.fillText(`${D.getFullYear()}.${D.getMonth()+1}.${D.getDate()}`,1632,1012);
@@ -4804,13 +4807,19 @@ function step(dt){T+=dt;
  tarpM.opacity+=((joined&&!photoT&&me.x>7&&me.z<4?.22:1)-tarpM.opacity)*Math.min(1,dt*6);
  mic.visible=!photoT;cam.updateMatrixWorld()}
 function draw(){renderer.render(scene,cam);for(const p of players.values())place(p.el,p.x,p.y+(p.sit>=0?1.98:1.8),p.z);for(const S of Object.values(SPOTS))joined&&!photoT?place(S.el,S.v.x,S.v.y,S.v.z,26):S.el.style.display='none'}
-let last=performance.now();function loop(now){if(window.__pause){last=now;return requestAnimationFrame(loop)}const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);draw();if(!joined)drawPv(now);requestAnimationFrame(loop)}
+let last=performance.now(),fN=0,busyT=0;
+function loop(now){requestAnimationFrame(loop);if(window.__pause){last=now;return}
+ const Q=QUAL[qn];if(joined&&(me.goal||me.sp>0||ptrs.size||photoT))busyT=now+400;
+ if(now-last<1000/(now<busyT?Q.busy:joined?Q.idle:Math.min(30,Q.idle))-3)return;
+ const dt=Math.min(.1,(now-last)/1000);last=now;for(let n=dt>.05?2:1,i=0;i<n;i++)step(dt/n);
+ if(!joined&&fN%2==0)drawPv(now);if(fN++%Q.sh==0)renderer.shadowMap.needsUpdate=true;draw()}
+const qUi=()=>$('b-q').textContent='畫質：'+qn;qUi();$('b-q').onclick=()=>{const k=Object.keys(QUAL);qn=k[(k.indexOf(qn)+1)%k.length];store.set('wy-q',qn);renderer.setPixelRatio(Math.min(devicePixelRatio,QUAL[qn].pr));resize();qUi()};
 
 /* ===== 入場 ===== */
 const look=Object.assign({n:'',t:'會員',c:0,h:0,a:0,s:0},store.get('wy-look')||{});look.s=Math.floor(rnd(3));$('nm').value=str(look.n,12);$('ti').value=look.t;if(!$('ti').value)$('ti').value='會員';
 const pvS=new Scene(),pvC=new PerspectiveCamera(30,400/420,.1,20);pvC.position.set(0,1.15,4.3);pvC.lookAt(0,.86,0);pvS.environment=scene.environment;pvS.environmentIntensity=.5;pvS.background=new Color('#c3202f');pvS.add(new HemisphereLight('#fff','#c98',1.4));{const l=new DirectionalLight('#fff',2);l.position.set(2,3,4);pvS.add(l)}
-let pvP=null,pvSkip=0;function rebuild(){if(pvP)pvS.remove(pvP.g);pvP=makeChar(look);pvS.add(pvP.g)}
-function drawPv(now){if(pvSkip++%3)return;pvP.g.rotation.y=Math.sin(now*.0011)*.6;const s=renderer.getPixelRatio();renderer.setPixelRatio(1);renderer.setSize(400,420,false);renderer.render(pvS,pvC);$('pv').getContext('2d').drawImage(cv,0,0);renderer.setPixelRatio(s);renderer.setSize(innerWidth,innerHeight,false);renderer.render(scene,cam)}
+let pvP=null;function rebuild(){if(pvP)pvS.remove(pvP.g);pvP=makeChar(look);pvS.add(pvP.g)}
+function drawPv(now){pvP.g.rotation.y=Math.sin(now*.0011)*.6;const w=Math.min(200,innerWidth),h=w*1.05,s=renderer.getPixelRatio(),g=$('pv').getContext('2d');renderer.setViewport(0,0,w,h);renderer.setScissor(0,0,w,h);renderer.setScissorTest(true);renderer.render(pvS,pvC);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);g.drawImage(cv,0,cv.height-h*s,w*s,h*s,0,0,400,420)}
 function opts(id,list,key,color){const b=list.map((n,i)=>{const e=document.createElement('button');e.type='button';if(color){e.style.background=n;e.setAttribute('aria-label','顏色 '+(i+1))}else e.textContent=n;e.onclick=()=>{look[key]=i;b.forEach((q,j)=>q.setAttribute('aria-pressed',j==i));rebuild()};e.setAttribute('aria-pressed',look[key]==i);return e});$(id).append(...b)}
 opts('o-c',COLORS,'c',1);opts('o-h',HAIRS,'h');opts('o-a',ACCS,'a');rebuild();
 $('jf').onsubmit=e=>{e.preventDefault();look.n=$('nm').value.trim();if(!look.n){$('nm').focus();return}look.t=$('ti').value;store.set('wy-look',look);audioOn();
