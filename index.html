@@ -4750,11 +4750,16 @@ const SONGS=[{b:.3,m:[[7,2],[7,1],[9,1],[7,2],[4,2],[2,1],[4,1],[7,2],[4,4],[4,2
  {b:.36,m:[[4,3],[2,1],[0,2],[-3,2],[0,3],[2,1],[4,4],[7,3],[9,1],[7,2],[4,2],[2,6],[0,2]],c:[0,-3,-7,7]},
  {b:.24,m:[[0,1],[4,1],[7,1],[7,1],[9,1],[9,1],[7,2],[12,1],[12,1],[9,1],[7,1],[9,4],[7,1],[7,1],[4,1],[2,1],[4,1],[4,1],[2,2],[0,1],[2,1],[4,1],[7,1],[0,4],[7,1],[9,1],[12,6]],c:[0,5,7,0]}];
 let singT=0;
-function voice(f,t,d){const o=AC.createOscillator(),lf=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*.96,t);o.frequency.linearRampToValueAtTime(f,t+.07);lf.frequency.value=5.6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.013,t+.3);lf.connect(lg).connect(o.frequency);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.05);g.gain.setValueAtTime(1,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d);g.connect(master);for(const[q,v,Q]of[[780,1.5,5],[1250,.9,7],[2800,.45,9]]){const b=AC.createBiquadFilter(),e=AC.createGain();b.type='bandpass';b.frequency.value=q;b.Q.value=Q;e.gain.value=v;o.connect(b).connect(e).connect(g)}o.start(t);lf.start(t);o.stop(t+d+.02);lf.stop(t+d+.02)}
-function singSong(k,mute){const S=SONGS[k];let n=0;for(const[,l]of S.m)n+=l;const T=n*S.b;if(!AC||!sound)return T;const t0=AC.currentTime+.25;musicG.gain.cancelScheduledValues(AC.currentTime);musicG.gain.setTargetAtTime(0,AC.currentTime,.08);musicG.gain.setTargetAtTime(speaker()?MUSIC_V*.3:MUSIC_V,t0+T+.3,.5);
- let t=t0;for(const[m,l]of S.m){if(!mute)voice(330*2**(m/12),t,l*S.b*.95);t+=l*S.b}
- for(let i=0;i<n;i+=2){const c=S.c[Math.floor(i/8)%4],q=t0+i*S.b;note(82.5*2**(c/12),q,S.b*1.8,'triangle',.16);if(i%4==2){for(const h of[0,4,7])note(165*2**((c+h)/12),q,S.b*1.3,'triangle',.035);noise(q,.05,4800,.1)}else noise(q,.08,130,.45)}return T}
+function voice(f,t,d,out){const o=AC.createOscillator(),lf=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*.96,t);o.frequency.linearRampToValueAtTime(f,t+.07);lf.frequency.value=5.6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.013,t+.3);lf.connect(lg).connect(o.frequency);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.05);g.gain.setValueAtTime(1,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d);g.connect(out);for(const[q,v,Q]of[[780,1.5,5],[1250,.9,7],[2800,.45,9]]){const b=AC.createBiquadFilter(),e=AC.createGain();b.type='bandpass';b.frequency.value=q;b.Q.value=Q;e.gain.value=v;o.connect(b).connect(e).connect(g)}o.start(t);lf.start(t);o.stop(t+d+.02);lf.stop(t+d+.02)}
+/* 舞台混音：人聲和伴奏各走一條，一起隨距離變小聲；有人開麥時伴奏退到人聲後面 */
+const MIX={伴奏:1,電子人聲:.16,台下聽開麥伴奏:1.5,講話時再壓低:.7,人聲目標:.085}; // 想調大小聲改這裡，數字越大越大聲
+let SB=null;function songBus(){if(SB?.ac===AC)return SB;const acc=AC.createGain(),vox=AC.createGain(),out=AC.createGain();acc.connect(out);vox.connect(out);out.connect(master);return SB={ac:AC,acc,vox,out}}
+function songMix(now){if(!AC||!SB||SB.ac!==AC)return;const p=speaker(),t=AC.currentTime,set=(g,v,c)=>now?g.setValueAtTime(v,t):g.setTargetAtTime(v,t,c);
+ set(SB.out.gain,clamp(hearVol().g/1.32,p?.05:.15,1),.12);set(SB.vox.gain,p?0:MIX.電子人聲,.1);set(SB.acc.gain,!p||onStage(me)?MIX.伴奏:MIX.台下聽開麥伴奏*(p.lvl>.14&&!V.mute?MIX.講話時再壓低:1),p?.lvl>.14?.07:.45)}
+function singSong(k,mute){const S=SONGS[k];let n=0;for(const[,l]of S.m)n+=l;const T=n*S.b;if(!AC||!sound)return T;const B=songBus();songMix(true);const t0=AC.currentTime+.25;musicG.gain.cancelScheduledValues(AC.currentTime);musicG.gain.setTargetAtTime(0,AC.currentTime,.08);musicG.gain.setTargetAtTime(speaker()?MUSIC_V*.2:MUSIC_V,t0+T+.3,.5);
+ let t=t0;for(const[m,l]of S.m){if(!mute)voice(330*2**(m/12),t,l*S.b*.95,B.vox);t+=l*S.b}
+ for(let i=0;i<n;i+=2){const c=S.c[Math.floor(i/8)%4],q=t0+i*S.b;note(82.5*2**(c/12),q,S.b*1.8,'triangle',.16,B.acc);if(i%4==2){for(const h of[0,4,7])note(165*2**((c+h)/12),q,S.b*1.3,'triangle',.035,B.acc);noise(q,.05,4800,.1,B.acc)}else noise(q,.08,130,.45,B.acc)}return T}
 const MUSIC_V=.34;
 /* 引擎聲，只有自己騎的時候聽得到 */
 let eng=null;function engine(v){if(!AC)return;if(v===null){if(eng){eng.g.gain.setTargetAtTime(0,AC.currentTime,.05);const e=eng;eng=null;setTimeout(()=>e.o.stop(),400)}return}if(!eng){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';f.type='lowpass';f.frequency.value=420;g.gain.value=0;o.connect(f).connect(g).connect(master);o.start();eng={o,g}}eng.o.frequency.setTargetAtTime(48+v*9,AC.currentTime,.06);eng.g.gain.setTargetAtTime(.1,AC.currentTime,.1)}
@@ -4821,7 +4826,7 @@ async function micOn(){if(me.live||V.busy)return;const q=speaker();if(q)return f
 function micOff(){V.stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});V.stream=null;V.an=null;for(const id of[...V.out.keys()])dropOut(id);if(me.live)act('mic',{on:0})}
 function dropOut(id){const o=V.out.get(id);if(o){o.pc.close();V.out.delete(id)}}
 function setLive(p,v){if(!!p.live===v)return;if(v&&p!==me&&me?.live){if(p.id<uid){micOff();flash(`${p.prof.n} 先拿到麥克風了`)}else return}
- p.live=v;p.lvl=0;p.el.classList.toggle('live',v);log(null,v?`${p.prof.n} 開麥了，走近舞台聽得更清楚`:`${p.prof.n} 關麥了`);if(AC&&singT<=0)musicG.gain.setTargetAtTime(v?MUSIC_V*.3:MUSIC_V,AC.currentTime,.3);
+ p.live=v;p.lvl=0;p.el.classList.toggle('live',v);log(null,v?`${p.prof.n} 開麥了，走近舞台聽得更清楚`:`${p.prof.n} 關麥了`);if(AC&&singT<=0)musicG.gain.setTargetAtTime(v?MUSIC_V*.2:MUSIC_V,AC.currentTime,.3);
  if(p!==me){hangUp();V.tries=0;if(v)want(p)}liveUi()}
 function hangUp(){V.pc?.close();V.pc=null;V.sid='';if(V.chain){V.chain.src.disconnect();V.chain.el.srcObject=null;V.chain.out.disconnect();V.chain=null}V.an=V.stream?V.an:null}
 function want(p){V.pc?.close();V.pc=null;V.t0=performance.now();V.tries++;send('rtc',{to:p.id,t:'want'})}
@@ -4834,13 +4839,16 @@ async function rtcMsg(p,d){
 let IR=null;function hear(st){audioOn();if(!AC)return;const el=new Audio();el.muted=true;el.srcObject=st;el.play?.().catch(()=>{});
  if(!IR){const n=AC.sampleRate*1.9|0;IR=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const a=IR.getChannelData(c);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.exp(-i/n*5.5)}}
  const src=AC.createMediaStreamSource(st),F=(t,f,g=0,q=.7)=>{const b=AC.createBiquadFilter();b.type=t;b.frequency.value=f;b.gain.value=g;b.Q.value=q;return b},G=v=>{const g=AC.createGain();g.gain.value=v;return g};
- const hp=F('highpass',170),pk=F('peaking',2100,5,.9),lp=F('lowpass',8500),cp=AC.createDynamicsCompressor(),dry=G(1),d1=AC.createDelay(1),fb=G(.34),dl=F('lowpass',2600),eg=G(.42),cv2=AC.createConvolver(),wet=G(.3),out=G(0),an=AC.createAnalyser();
- d1.delayTime.value=.23;cv2.buffer=IR;an.fftSize=512;src.connect(hp).connect(pk).connect(cp).connect(lp);cp.connect(an);lp.connect(dry).connect(out);lp.connect(d1);d1.connect(dl).connect(fb).connect(d1);dl.connect(eg).connect(out);lp.connect(cv2).connect(wet).connect(out);out.connect(AC.destination);
- V.an=an;V.chain={src,el,out,wet,eg,dry,lp}}
+ const hp=F('highpass',170),pk=F('peaking',2100,5,.9),lp=F('lowpass',8500),cp=AC.createDynamicsCompressor(),dry=G(1),d1=AC.createDelay(1),fb=G(.34),dl=F('lowpass',2600),eg=G(.42),cv2=AC.createConvolver(),wet=G(.3),out=G(0),an=AC.createAnalyser(),mk=G(1.4),lim=AC.createDynamicsCompressor();lim.threshold.value=-9;lim.ratio.value=16;lim.attack.value=.003;lim.release.value=.12;
+ d1.delayTime.value=.23;cv2.buffer=IR;an.fftSize=512;src.connect(hp).connect(pk).connect(cp).connect(mk).connect(lp);cp.connect(an);lp.connect(dry).connect(out);lp.connect(d1);d1.connect(dl).connect(fb).connect(d1);dl.connect(eg).connect(out);lp.connect(cv2).connect(wet).connect(out);out.connect(lim).connect(AC.destination);
+ V.an=an;V.chain={src,el,mk,avg:0,out,wet,eg,dry,lp}}
 const lvBuf=new Float32Array(512);let vT=0,wvT=0;
 const hearVol=()=>{const d=Math.hypot(me.x-clamp(me.x,-6,6),Math.max(0,me.z+9.5)),k=clamp(d/26,0,1);return{g:1.25*(1-k)**1.7+.07,k}};
 function voiceTick(dt){const p=speaker();if(me.live&&!onStage(me)){micOff();flash('離開舞台，麥克風已經關掉了')}if(!p)return;
- if(V.an){V.an.getFloatTimeDomainData(lvBuf);let q=0;for(const v of lvBuf)q+=v*v;p.lvl+=(Math.min(1,Math.sqrt(q/512)*7)-p.lvl)*Math.min(1,dt*12)}
+ if(V.an){V.an.getFloatTimeDomainData(lvBuf);let q=0;for(const v of lvBuf)q+=v*v;
+  // 每個人的麥克風大小不同，慢慢調到差不多的音量；沒講話時不動，才不會放大雜音
+  const rm=Math.sqrt(q/512),c=V.chain;if(c&&rm>.012){c.avg=c.avg?c.avg+(rm-c.avg)*Math.min(1,dt*1.6):rm;c.mk.gain.setTargetAtTime(clamp(MIX.人聲目標/c.avg,.5,5),AC.currentTime,.25)}
+  p.lvl+=(Math.min(1,Math.sqrt(q/512)*7)-p.lvl)*Math.min(1,dt*12)}
  if(V.chain){const{g,k}=hearVol(),t=AC.currentTime,c=V.chain;c.out.gain.setTargetAtTime(V.mute?0:g,t,.12);c.dry.gain.setTargetAtTime(1-k*.55,t,.12);c.wet.gain.setTargetAtTime(.22+k*.5,t,.12);c.lp.frequency.setTargetAtTime(8500-k*6000,t,.12)}
  // 講話時喇叭震動、飄出音波
  if(p.lvl>.12&&(wvT-=dt)<0){wvT=.16;for(const q of[-6.2,6.2])part(q+rnd(.3,-.3),1.8,-10.7,q*.12,rnd(1.2,.5),2.2,pick(['#ffe08a','#fff','#ff9ac0']),.9,-.2,2)}
@@ -5027,7 +5035,7 @@ let autoS=1;function resize(){const Q=QUAL[qn];sun.castShadow=qn!='省電';rende
 addEventListener('resize',resize);resize();
 let T=0,uiT=0;
 function step(dt){T+=dt;
- if(joined){stepMe(dt);for(const p of players.values())if(p!==me)stepOther(p,dt);photoTick(dt);gatherTick(dt);voiceTick(dt);if((uiT-=dt)<0){uiT=.15;updActs()}}
+ if(joined){stepMe(dt);for(const p of players.values())if(p!==me)stepOther(p,dt);photoTick(dt);gatherTick(dt);voiceTick(dt);if(singT>0)songMix();if((uiT-=dt)<0){uiT=.15;updActs()}}
  for(const p of players.values())animate(p,dt,T);
  singT=Math.max(0,singT-dt);
  for(const c of SC){const d=driver(c.i);let wh=0;if(d){c.x=d.x;c.z=d.z;c.r=d.r;if(d.emo=='wheelie')wh=-Math.sin(clamp(1-d.et/d.e0,0,1)*PI)*.75;d.P.b.rotation.x=wh;if((d.spd||0)>4&&Math.random()<dt*22)part(c.x-Math.sin(c.r)*.9,.25,c.z-Math.cos(c.r)*.9,rnd(.5,-.5),.5,rnd(.5,-.5),'#bdb6c4',.8,-.2,1)}c.y+=(groundY(c.x,c.z)-c.y)*Math.min(1,dt*14);c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.r;c.w.rotation.z=0;c.g.rotation.x=0;c.g.children[0].position.y=wh?-wh*.35:0;c.w.rotation.set(0,-PI/2,-wh);c.full=!!d}
