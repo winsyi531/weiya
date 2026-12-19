@@ -73,7 +73,6 @@ button.pill:hover{background:#ffe2ab}
 #menu .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;width:min(376px,calc(100vw - 44px))}
 #menu .g button{min-height:46px;background:#f5dfba;border-radius:6px;font-weight:700;font-size:14px;padding:5px}
 #menu .g button:hover{background:var(--gold)}
-#menu small{display:block;font-weight:400;font-size:12px;line-height:1.35;margin-top:3px;color:#76494a}
 /* 鍵帽提示：只在有滑鼠鍵盤的裝置顯示 */
 kbd{display:none;font:800 12px/1 var(--sans);min-width:20px;height:20px;padding:0 5px;border-radius:5px;align-items:center;justify-content:center;margin-left:8px;vertical-align:2px;background:var(--paper);color:var(--deep);box-shadow:0 2px 0 rgba(60,12,20,.45)}
 .alt kbd,#bar kbd,#menu kbd{background:#fffaf0;box-shadow:0 2px 0 #c9a36a}
@@ -4379,9 +4378,8 @@ const CONFIG={
   room:'fuckent-weiya',                    // 預設房間；網址加 ?room=名字 可另開包廂
   brokers:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'], // 免費公共轉運站，兩個同時連、互相備援
   dishes:['白斬雞','佛跳牆','清蒸石斑','紅蟳米糕','龍蝦沙拉','東坡肉','烏魚子','水果盤','湯圓'],
-  // 名稱, 酒精濃度, 效果說明
-  drinks:[['沙士',0,'打大嗝，把旁邊的人震開'],['烏龍茶',0,'馬上醒酒，進入養生模式'],['柳橙汁',0,'精神百倍，跑得更快'],['啤酒',1,'越喝肚子越大'],['高粱',2,'噴火，喝太多會斷片'],['珍珠奶茶',0,'把珍珠噗出去打人'],['神秘特調',1,'喝了才知道']],
-  elder:['年紀大了，慢慢來','枸杞有沒有加？','早點睡，身體要顧','膝蓋有點緊','我們那個年代啊…','少吃一點冰的'],
+  // 名稱, 酒精濃度（0 不會醉）
+  drinks:[['沙士',0],['烏龍茶',0],['柳橙汁',0],['啤酒',1],['高粱',2],['珍珠奶茶',0],['神秘特調',0]],
   quick:['新年快樂！','乾杯啦！','這道好吃欸','老闆加薪！','哈哈哈哈','我先乾，你隨意'],
   blessings:['明年抽卡十連五金','上班不塞車，下班不加班','身體健康，肝也健康','頭髮越來越多','老闆看到你就想加薪','明年換你當會長','吃不胖，錢變胖','上線都有人陪','發票每期都中'],
   shouts:['法克娛樂，最強！','今天不醉不歸！','老闆，加薪啦！','誰偷吃我的雞腿？','新年快樂，大家發財！'],
@@ -4625,10 +4623,10 @@ const EMOTES={wave:'揮手',dance:'跳舞',clap:'拍手',bow:'鞠躬拜年',jump
 const EMO_T={wave:2.4,dance:9,clap:3,bow:2.2,jump:2.6,cry:4,glow:9,drink:1.6,clink:2,eat:1.1,sing:11,stir:1.3,five:1.2,yeah:4,fly:.95,use:1.7,wheelie:2.2,scare:1};
 const UPPER=new Set(['stir','drink','clink','use','eat','five','wave','glow','fly','wheelie']);
 function cleanProfile(n){n=n||{};return{n:str(n.n,12).trim()||'神秘貴賓',t:['會員','會長','副會長','幹部','貴賓'].includes(n.t)?n.t:'會員',c:num(n.c|0,0,7),h:num(n.h|0,0,HAIRS.length-1),a:num(n.a|0,0,ACCS.length-1),k:num(n.k|0,0,HCOL.length-1),s:num(n.s|0,0,2)}}
-function addPlayer(id,prof){if(players.size>=60)return;prof=cleanProfile(prof);const P=makeChar(prof);const p={id,prof,P,x:0,z:6,r:PI,tx:0,tz:6,tr:PI,sit:-1,carry:-1,drink:0,tip:0,emo:'',et:0,walk:0,sp:0,seen:performance.now(),away:false,y:0,ride:-1,item:-1,fx:0,size:1,full:0,vx:0,vz:0,belly:0,st:0,stT:0,cup:CUP,shots:0,fireT:0};
+function addPlayer(id,prof){if(players.size>=60)return;prof=cleanProfile(prof);const P=makeChar(prof);const p={id,prof,P,x:0,z:6,r:PI,tx:0,tz:6,tr:PI,sit:-1,carry:-1,drink:0,tip:0,emo:'',et:0,walk:0,sp:0,seen:performance.now(),away:false,y:0,ride:-1,item:-1,fx:0,size:1,full:0,vx:0,vz:0,belly:0,st:0,stT:0,shots:0,fireT:0};
  hot(P.g,{t:'player',id});scene.add(P.g);const el=document.createElement('div');el.className='tag'+(id===uid?' me':'');const bb=document.createElement('div');bb.className='bb';bb.hidden=true;const nm=document.createElement('div');nm.className='nm';if(prof.t!='會員'){const i=document.createElement('i');i.textContent=prof.t;nm.append(i)}nm.append(prof.n);el.append(bb,nm);$('labels').append(el);p.el=el;p.bb=bb;players.set(id,p);setCup(p);uiCount();return p}
 function removePlayer(id){const p=players.get(id);if(!p||p===me)return;setLive(p,false);dropOut(id);scene.remove(p.P.g);p.P.g.traverse(o=>{if(o.isMesh&&o.material.vertexColors&&!o.parent?.name&&p.carry<0)o.geometry.dispose()});const i=clickable.indexOf(p.P.g);if(i>=0)clickable.splice(i,1);p.el.remove();players.delete(id);if(!p.bot)log(null,p.prof.n+' 先離席了');uiCount()}
-const CUP=4;function setCup(p){p.P.liq.material=M(DC[p.drink]||DC[0],.2);p.P.liq.visible=p.cup>0;p.P.liq.scale.y=.25+.75*p.cup/CUP;p.P.liq.position.y=-.06+.05*p.P.liq.scale.y;p.P.pearl.visible=p.drink==5&&p.cup>0}
+function setCup(p){p.P.liq.material=M(DC[p.drink]||DC[0],.2);p.P.pearl.visible=p.drink==5}
 function setCarry(p,k){if(p.carry===k)return;p.carry=k;p.P.carry.clear();if(k>=0){const d=makeDish(k);d.scale.setScalar(.8);p.P.carry.add(d)}}
 function emote(p,e){if(!(e in EMO_T))return;p.emo=e;p.et=EMO_T[e];p.e0=EMO_T[e]}
 function say(p,t){p.bb.textContent=t;p.bb.hidden=false;clearTimeout(p.bt);p.bt=setTimeout(()=>p.bb.hidden=true,4500+t.length*70)}
@@ -4749,7 +4747,6 @@ function sfx(k,p){if(!AC||!sound||document.hidden)return;const t=AC.currentTime;
  if(k=='fire'){const o=near(p);noise(t,1.2,520,1.3,o);noise(t+.05,1,1500,.5,o)}
  if(k=='snore'){const o=near(p);for(const d of[0,1.6,3.2]){noise(t+d,.8,260,1.1,o);for(let i=0;i<9;i++)note(70,t+d+i*.08,.05,'sawtooth',.05,o);note(1500,t+d+1,.35,'sine',.03,o)}}
  if(k=='pew'){const o=near(p);for(let i=0;i<3;i++){note(330-i*40,t+i*.11,.07,'sine',.35,o);noise(t+i*.11,.05,900,.5,o)}}
- if(k=='pour'){const o=near(p);for(let i=0;i<12;i++)note(380+i*35+rnd(90),t+i*.07,.07,'sine',.12,o)}
  if(k=='chirp')for(let i=0;i<3;i++)note(2300+i*260,t+i*.1,.08,'sine',.1);
  if(k=='horn')hornSnd(t,near(p),p?.ride>=0?1+(p.ride%SC.length-2.5)*.035:1);
  if(k=='bonk'){note(190,t,.18,'sine',.5);noise(t,.12,900,.5)}
@@ -4798,8 +4795,8 @@ async function send(k,d={}){if(net.left||!net.key||!net.clients.some(c=>c.ready)
 async function recv(b){if(b.length>20000)return;let m;try{m=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},net.key,b.slice(12))))}catch{return}
  if(!m||m.i===uid||typeof m.i!='string'||m.i.length>30)return;const id=m.i+'.'+m.q;if(net.seen.has(id))return;net.seen.add(id);net.order.push(id);if(net.order.length>3000)net.seen.delete(net.order.shift());
  try{handle(m.i,m.k,m.d||{},m.q)}catch(e){console.warn(e)}}
-const pos=()=>[+me.x.toFixed(2),+me.z.toFixed(2),+me.r.toFixed(2),me.sit,me.carry,me.drink,+me.tip.toFixed(1),me.ride+1,me.item+1,me.fx,Math.round(me.belly),me.st,me.cup];
-function setPos(p,a,q,snap){if(!Array.isArray(a)||q<(p.lq||0))return;p.lq=q;p.tx=num(a[0],-BX,BX);p.tz=num(a[1],BZ0,BZ1);p.ride=num(a[7]|0,0,SC.length*2)-1;setItem(p,num(a[8]|0,0,ITEMS.length)-1);setFx(p,num(a[9]|0,0,PRIZES.length-1));p.tr=num(a[2],-99,99);p.sit=num(a[3]|0,-1,TABLES.length*SEATS-1);setCarry(p,num(a[4]|0,-1,DISH.length-1));const d=num(a[5]|0,0,DC.length-1),cu=num(a[12]??CUP,0,CUP)|0;if(d!=p.drink||cu!=p.cup){p.drink=d;p.cup=cu;setCup(p)}p.belly=num(a[10]|0,0,5);p.st=num(a[11]|0,0,ST_N);p.tip=num(a[6],0,10);if(snap){p.x=p.tx;p.z=p.tz;p.r=p.tr}}
+const pos=()=>[+me.x.toFixed(2),+me.z.toFixed(2),+me.r.toFixed(2),me.sit,me.carry,me.drink,+me.tip.toFixed(1),me.ride+1,me.item+1,me.fx,Math.round(me.belly),me.st];
+function setPos(p,a,q,snap){if(!Array.isArray(a)||q<(p.lq||0))return;p.lq=q;p.tx=num(a[0],-BX,BX);p.tz=num(a[1],BZ0,BZ1);p.ride=num(a[7]|0,0,SC.length*2)-1;setItem(p,num(a[8]|0,0,ITEMS.length)-1);setFx(p,num(a[9]|0,0,PRIZES.length-1));p.tr=num(a[2],-99,99);p.sit=num(a[3]|0,-1,TABLES.length*SEATS-1);setCarry(p,num(a[4]|0,-1,DISH.length-1));const d=num(a[5]|0,0,DC.length-1);if(d!=p.drink){p.drink=d;setCup(p)}p.belly=num(a[10]|0,0,5);p.st=num(a[11]|0,0,ST_N);p.tip=num(a[6],0,10);if(snap){p.x=p.tx;p.z=p.tz;p.r=p.tr}}
 const isLeader=()=>net.synced&&![...players.values()].some(p=>p!==me&&!p.bot&&!p.away&&p.id<uid);
 function snapshot(){return{t:TABLES.map(t=>t.dishes.map(d=>d?[d.k,d.b]:0)),pot:potV,mem,sc:SC.map(c=>[+c.x.toFixed(1),+c.z.toFixed(1),+c.r.toFixed(2)])}}
 function applySnap(s){if(!s||!Array.isArray(s.t))return;TABLES.forEach((t,i)=>{const n=(s.t[i]||[]).slice(0,5).map(d=>Array.isArray(d)?{k:num(d[0]|0,0,DISH.length-1),b:num(d[1]|0,1,BITES)}:null);while(n.length<5)n.push(null);if(JSON.stringify(n)!=JSON.stringify(t.dishes)){t.dishes=n;renderTable(t)}});if(!net.synced){potV=num(s.pot,0,99);if(Array.isArray(s.sc))SC.forEach((c,i)=>{const q=s.sc[i];if(Array.isArray(q)&&!driver(i)){c.x=num(q[0],-BX,BX);c.z=num(q[1],BZ0,BZ1);c.r=num(q[2],-99,99)}})}for(const k in mem)mem[k]=Math.max(mem[k],num(s.mem?.[k],0,99999));uiPot()}
@@ -4889,9 +4886,6 @@ const EV={
   if(k==5){sfx('squeak',p);for(const q of players.values())if(q!==p&&q.ride<0&&Math.hypot(q.x-p.x,q.z-p.z)<2.6)setTimeout(()=>emote(q,'scare'),250)}
   if(k==6)setTimeout(()=>{const a=hand(p),b=o?head(o):[p.x+Math.sin(p.r)*5,.1,p.z+Math.cos(p.r)*5];fly(makeItem(6),a,b,.55,()=>{sfx('bonk');burst(...b,14,2.2,['#ffe27a','#fff']);if(o){emote(o,'scare');say(o,pick(['欸！','誰丟的！','好痛喔','你給我站住']))}})},350)},
  drink(p,d){emote(p,'drink');sfx('gulp');const k=num(d.k|0,0,DC.length-1),q=num(d.r|0,0,SPECIAL.length-1);setTimeout(()=>{if(players.get(p.id)===p)drinkFx(p,k,q,d)},1150)},
- pour(p,d){const o=to(d);if(!o)return;face(p,o);const k=num(d.k|0,0,DC.length-1);emote(p,'five');sfx('pour',p);const a=hand(p),b=head(o);for(let i=0;i<22;i++)setTimeout(()=>part(a[0]+(b[0]-a[0])*.7,a[1]+.45,a[2]+(b[2]-a[2])*.7,(b[0]-a[0])*.5,-.4,(b[2]-a[2])*.5,DC[k],.5,5),i*30);log(null,`${p.prof.n} 幫 ${o.prof.n} 倒了一杯${CONFIG.drinks[k][0]}`);
-  if(o===me||o.bot){if(o===me)ask(`${p.prof.n} 灌了你一杯${CONFIG.drinks[k][0]}！`);setTimeout(()=>{if(o.st==3)return;o.drink=k;o.cup=CUP;setCup(o);if(o===me){setItem(me,-1);setCarry(me,-1)}drinkNow(o)},900)}},
- wake(p,d){const o=to(d);if(!o)return;face(p,o);emote(p,'clap');sfx('bonk');log(null,`${p.prof.n} 把 ${o.prof.n} 叫醒了`);if(o.st==3){o.st=0;o.stT=0;say(o,pick(['蛤？結束了喔','我沒醉！','剛剛發生什麼事']));emote(o,'scare')}},
  horn(p){sfx('horn',p);say(p,'叭叭！')},
  crash(p,d){sfx('crash');const x=num(d.x,-BX,BX),z=num(d.z,BZ0,BZ1);burst(x,.8,z,18,3,['#ffe27a','#fff','#ff9b55']);const t=TABLES[d.t];if(t){t.shake=1;for(const q of players.values())if(q.sit>=0&&Math.floor(q.sit/SEATS)==t.i){emote(q,'scare');say(q,pick(['我的菜！','會不會騎車啊','湯都灑了啦']))}log(null,`${p.prof.n} 騎車撞到桌子，菜都跳起來了`)}},
  bump(p,d){const o=to(d);if(!o)return;sfx('bonk');emote(o,'fly');burst(...head(o),16,2.6,['#ffe27a','#fff']);say(o,pick(['啊啊啊！','看路啦！','飛起來了','再一次！']));if(o===me&&me.sit<0){me.goal=null;me.vx=num(d.x,-12,12)*1.1;me.vz=num(d.z,-12,12)*1.1;me.kb=.7}},
@@ -4913,7 +4907,7 @@ function ride(i){const d=driver(i);if(d&&rider2(i))return flash('這台坐滿了
 function dismount(){if(me.ride<0)return;const r=me.r;me.ride=-1;me.goal=null;me.vx=me.vz=0;const ox=me.x,oz=me.z;me.x+=Math.cos(r)*.8;me.z-=Math.sin(r)*.8;collide(me,ox,oz);engine(null)}
 /* 道具 */
 const hand=p=>{const g=p.P.g.position;return[g.x+Math.sin(p.r)*.5+Math.cos(p.r)*-.25,g.y+1*p.size,g.z+Math.cos(p.r)*.5-Math.sin(p.r)*-.25]};
-let useCd=0;function useItem(){const n=performance.now();if(me.item<0){if(n<useCd)return;if(me.cup<=0)return flash('杯子空了！去飲料車續杯，或請旁邊的人倒給你');useCd=n+1700;return drinkNow(me)}if(n<useCd)return;useCd=n+1500;const d={i:me.item};if(me.item==4){const t=$('ci').value.trim();d.s=t||pick(CONFIG.shouts);$('ci').value=''}if(me.item==6){let b=10;for(const p of players.values())if(p!==me){const q=Math.hypot(p.x-me.x,p.z-me.z);if(q<b){b=q;d.to=p.id}}}act('use',d)}
+let useCd=0;function useItem(){const n=performance.now();if(me.item<0){if(n<useCd)return;useCd=n+1700;return drinkNow(me)}if(n<useCd)return;useCd=n+1500;const d={i:me.item};if(me.item==4){const t=$('ci').value.trim();d.s=t||pick(CONFIG.shouts);$('ci').value=''}if(me.item==6){let b=10;for(const p of players.values())if(p!==me){const q=Math.hypot(p.x-me.x,p.z-me.z);if(q<b){b=q;d.to=p.id}}}act('use',d)}
 function shopMenu(){me.r=PI/2;menu('小賣部，今晚全部免費',[...ITEMS.map((t,k)=>[t.n,()=>{setItem(me,k);setCarry(me,-1);flash(`拿到「${t.n}」，按「${t.v}」使用，可以邊走邊玩`)}]),['什麼都不拿',()=>setItem(me,-1)]])}
 /* 集合乾杯 */
 let gT=0,gIn=false;const GC=[0,-5.9];
@@ -4926,28 +4920,25 @@ function gatherTick(dt){gRing.visible=gT>0;if(gT<=0)return;const b=Math.ceil(gT)
 function botCheck(){if(!joined||players.size!==1||performance.now()-joinT<7000)return;const b=addPlayer('bot',{n:'阿財',t:'貴賓',c:2,h:4,a:2,s:0});b.bot=true;b.x=b.tx=2;b.z=b.tz=3.6;b.r=b.tr=-PI/2;uiCount();say(b,'我先陪你喝，朋友來了我就讓位');emote(b,'wave')}
 let joinT=0;function botReply(k,d){const b=players.get('bot');if(!b||d.to!='bot'&&k!='gather')return;setTimeout(()=>{if(!players.has('bot'))return;if(k=='toast'&&!d.back)EV.toast(b,{to:uid,back:1});if(k=='five')say(b,'耶！');if(k=='food'||k=='red')say(b,'謝啦，你人真好');if(k=='gather'){b.tx=GC[0]+.62;b.tz=GC[1];b.tr=-PI/2}},k=='toast'?1300:1400)}
 /* ===== 飲料效果 ===== */
-// 狀態：1 養生 2 活力 3 斷片 4 大頭 5 綠臉 6 講話變小雞 7 飄起來
-const ST_N=7,ST_T=[0,12,30,5,25,25,30,18],SPECIAL=['burp','fire',2,4,5,6,7];
+// 狀態：2 活力 3 斷片 4 大頭 5 綠臉 6 講話變小雞 7 飄起來
+const ST_N=7,ST_T=[0,0,30,5,25,25,30,18],SPECIAL=['burp','fire',2,4,5,6,7];
 function setSt(p,k){if(p!==me&&!p.bot)return;p.st=k;p.stT=ST_T[k]}
 // 真正喝下一口（自己或陪練阿財），把隨機結果和目標一起廣播，大家看到的才會一樣
-function drinkNow(p){if(p.cup<=0)return;p.cup--;setCup(p);const d={k:p.drink,r:Math.floor(rnd(SPECIAL.length))};
- if(p.drink==5){let b=8;for(const o of players.values())if(o!==p){const q=Math.hypot(o.x-p.x,o.z-p.z);if(q<b){b=q;d.to=o.id}}}
+function drinkNow(p){const d={k:p.drink,r:Math.floor(rnd(SPECIAL.length))};
  if(p===me)act('drink',d);else EV.drink(p,d)}
 // 酒精與肚子，敬酒乾杯時也會累積
 function booze(p,k){const s=CONFIG.drinks[k][1];p.tip=clamp(p.tip+(s?s*.9:-.6),0,10);if(k==3){p.belly=Math.min(5,p.belly+1);if(p.belly>=5&&p===me)flash('啤酒肚完全體！')}
- if(k==4&&++p.shots>=3){p.shots=0;setTimeout(()=>{if(p===me){if(me.ride>=0)dismount();if(me.sit>=0)stand();setCarry(me,-1);me.goal=null;goalRing.visible=false;flash('你斷片了…旁邊的人可以把你叫醒')}setSt(p,3);say(p,'Zzz…');sfx('snore',p)},900)}
+ if(k==4&&++p.shots>=3){p.shots=0;setTimeout(()=>{if(p===me){if(me.ride>=0)dismount();if(me.sit>=0)stand();setCarry(me,-1);me.goal=null;goalRing.visible=false;flash('你喝到斷片了…等一下就會醒')}setSt(p,3);say(p,'Zzz…');sfx('snore',p)},900)}
  if(p===me){if(me.tip>7&&!me.warn){me.warn=1;flash('你有點茫了，去飲料車換杯烏龍茶吧')}if(me.tip<3)me.warn=0}}
-function drinkFx(p,k,q,d){const own=p===me||p.bot;if(own)booze(p,k);let e=['burp',1,2,'belly','fire','pearl',SPECIAL[q]][k];
- if(k==6)log(null,`${p.prof.n} 喝了神秘特調：${{burp:'打嗝',fire:'噴火',2:'精神百倍',4:'頭變大',5:'臉綠了',6:'講話變小雞',7:'飄起來了'}[e]}`);
+function drinkFx(p,k,q,d){const own=p===me||p.bot;if(own)booze(p,k);if(k!=6)return;const e=SPECIAL[q];
+ log(null,`${p.prof.n} 喝了神秘特調：${{burp:'打嗝',fire:'噴火',2:'精神百倍',4:'頭變大',5:'臉綠了',6:'講話變小雞',7:'飄起來了'}[e]}`);
  if(e=='burp'){say(p,'嗝～～～～');sfx('burp',p);const g=p.P.g.position,S=Math.sin(p.r),C=Math.cos(p.r);for(let i=0;i<26;i++)part(g.x+S*.4,g.y+1.1*p.size,g.z+C*.4,S*rnd(3.5,1)+rnd(1.2,-1.2),rnd(1.6,.2),C*rnd(3.5,1)+rnd(1.2,-1.2),pick(['#c9a07a','#f3dcc0','#fff']),rnd(2,1),-.4,2);
   for(const o of players.values()){const x=o.x-p.x,z=o.z-p.z,l=Math.hypot(x,z);if(o===p||l>3||o.ride>=0||o.st==3)continue;emote(o,'scare');if(o===me&&me.sit<0){me.goal=null;me.vx=x/(l||1)*7;me.vz=z/(l||1)*7;me.kb=.4}if(o.bot){o.tx+=x/(l||1)*2;o.tz+=z/(l||1)*2}}}
  if(e=='fire'){p.fireT=1.25;sfx('fire',p);setTimeout(()=>{for(const o of players.values()){const x=o.x-p.x,z=o.z-p.z,l=Math.hypot(x,z);if(o!==p&&l<3.6&&l>0&&(x*Math.sin(p.r)+z*Math.cos(p.r))/l>.6){emote(o,'scare');say(o,pick(['燙燙燙！','我的眉毛！','欸會燒到啦']))}}},350)}
- if(e=='pearl'){sfx('pew',p);const o=to(d),a=head(p);a[1]-=.1;for(let i=0;i<3;i++)setTimeout(()=>{const b=o?head(o):[p.x+Math.sin(p.r)*6,.1,p.z+Math.cos(p.r)*6];fly(new Mesh(sph(.06,10,8),M('#24150f',.3)),a,b,.4,()=>{burst(...b,5,1.4,['#5b3a26','#e3c39b']);if(o&&i==2){emote(o,'scare');sfx('bonk');say(o,pick(['誰噗我！','珍珠黏到頭髮了','你很無聊欸']));if(o===me&&me.sit<0&&me.ride<0){const l=Math.hypot(me.x-p.x,me.z-p.z)||1;me.goal=null;me.vx=(me.x-p.x)/l*5;me.vz=(me.z-p.z)/l*5;me.kb=.22}}})},i*110);if(o)face(p,o)}
- if(typeof e=='number'&&own){if(e==1){p.tip=0;p.shots=0;p.belly=Math.max(0,p.belly-1);if(p===me){act('say',{t:pick(CONFIG.elder)});setTimeout(()=>{if(me.st==1)act('say',{t:pick(CONFIG.elder)})},6500)}else say(p,pick(CONFIG.elder))}setSt(p,e);if(p===me){if(e==2)flash('精神百倍！30 秒內跑得更快');if(e==6){flash('接下來 30 秒，你講話都會變小雞');sfx('chirp')}if(e==7)flash('你飄起來了')}}}
+ if(typeof e=='number'&&own){setSt(p,e);if(p===me){if(e==2)flash('精神百倍！30 秒內跑得更快');if(e==6){flash('接下來 30 秒，你講話都會變小雞');sfx('chirp')}if(e==7)flash('你飄起來了')}}}
 function tickDrink(p,dt){if(p.st&&(p.stT-=dt)<=0){if(p.st==3){emote(p,'scare');say(p,'我剛剛…睡著了？')}p.st=0}if(p.belly>0)p.belly=Math.max(0,p.belly-dt/25);if(p.shots>0&&(p.shotT=(p.shotT||0)+dt)>45){p.shotT=0;p.shots--}}
-const walkV=p=>p.st==1?2.5:p.full>0||p.st==2?6.8:4.3;
-function pourFor(o){const n=performance.now();if(n<(o.pourCd||0))return flash('讓他喘口氣，等一下再倒');if(me.cup<=0)return flash('你的杯子是空的，先去飲料車裝');o.pourCd=n+5000;const k=me.drink;me.cup--;setCup(me);act('pour',{to:o.id,k})}
-function sip(){if(me.cup<=0)return;me.cup--;setCup(me);booze(me,me.drink)}
+const walkV=p=>p.full>0||p.st==2?6.8:4.3;
+function sip(){booze(me,me.drink)}
 function nearFree(o,cb){if(me.sit>=0&&Math.hypot(me.x-o.x,me.z-o.z)<4.6)return cb();walkTo(o.x,o.z,o.sit>=0?1.9:1.15,cb);me.goal.follow=o.id}
 function serve(i){if(me.carry<0)return;const t=TABLES[i],s=t.dishes.indexOf(null);if(s<0){flash('這桌放不下了，先吃一點或換一桌');return}act('serve',{t:i,s,k:me.carry});setCarry(me,-1)}
 let eatCd=0;function eat(i){const n=performance.now();if(n<eatCd)return;const t=TABLES[i],L=t.dishes.map((d,s)=>d?s:-1).filter(s=>s>=0);if(!L.length){flash('桌上空空的，去出菜口端一道來');return}eatCd=n+650;act('eat',{t:i,s:pick(L)})}
@@ -4962,10 +4953,10 @@ let bigT;function big(t){$('big').textContent=t;$('big').hidden=false;clearTimeo
 let toT;function ask(t,btn,fn){const e=$('toast');e.textContent=t;if(btn){const b=document.createElement('button');b.textContent=btn;kcap(b,'Q');b.onclick=()=>{e.hidden=true;fn()};e.append(document.createElement('br'),b)}e.hidden=false;clearTimeout(toT);toT=setTimeout(()=>e.hidden=true,btn?9000:3800)}
 const flash=t=>ask(t);
 function closeMenu(){$('menu').hidden=true}
-function menu(title,items){const m=$('menu');m.replaceChildren();const h=document.createElement('h2');h.append(title);const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','關閉');x.onclick=closeMenu;h.append(x);const g=document.createElement('div');g.className='g';for(const[i,[t,f,sub]]of items.entries()){const b=document.createElement('button');b.textContent=t;if(sub){const e=document.createElement('small');e.textContent=sub;b.append(e)}if(i<9)kcap(b,i+1);b.onclick=()=>{closeMenu();f()};g.append(b)}m.append(h,g);m.hidden=false}
+function menu(title,items){const m=$('menu');m.replaceChildren();const h=document.createElement('h2');h.append(title);const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','關閉');x.onclick=closeMenu;h.append(x);const g=document.createElement('div');g.className='g';for(const[i,[t,f]]of items.entries()){const b=document.createElement('button');b.textContent=t;if(i<9)kcap(b,i+1);b.onclick=()=>{closeMenu();f()};g.append(b)}m.append(h,g);m.hidden=false}
 function kitchenMenu(){me.r=PI/2;menu('要端哪一道？',CONFIG.dishes.map((n,k)=>[n,()=>{setCarry(me,k);flash(`端好「${n}」，點一張桌子上菜`)}]))}
-function drinkMenu(){me.r=-PI/2;menu('裝一杯飲料（一杯 4 口）',CONFIG.drinks.map(([n,a,t],k)=>[n+(a?'（酒）':''),()=>{me.drink=k;me.cup=CUP;setCup(me);setItem(me,-1);sfx('pour');flash(`裝好「${n}」：${t}`)},t]))}
-function playerMenu(o){menu(o.prof.n,[['敬酒',()=>nearFree(o,()=>{act('toast',{to:o.id});sip()})],['夾菜給他',()=>nearFree(o,()=>act('food',{to:o.id,k:Math.floor(rnd(DISH.length))}))],['發紅包',()=>nearFree(o,()=>act('red',{to:o.id,b:Math.floor(rnd(CONFIG.blessings.length))}))],['幫他倒酒',()=>nearFree(o,()=>pourFor(o))],['擊掌',()=>nearFree(o,()=>act('five',{to:o.id}))]])}
+function drinkMenu(){me.r=-PI/2;menu('換一杯飲料',CONFIG.drinks.map(([n,a],k)=>[n+(a?'（酒）':''),()=>{me.drink=k;setCup(me);setItem(me,-1);drinkNow(me);flash(`拿到「${n}」，按「喝一口」可以邊走邊喝`)}]))}
+function playerMenu(o){menu(o.prof.n,[['敬酒',()=>nearFree(o,()=>{act('toast',{to:o.id});sip()})],['夾菜給他',()=>nearFree(o,()=>act('food',{to:o.id,k:Math.floor(rnd(DISH.length))}))],['發紅包',()=>nearFree(o,()=>act('red',{to:o.id,b:Math.floor(rnd(CONFIG.blessings.length))}))],['擊掌',()=>nearFree(o,()=>act('five',{to:o.id}))]])}
 kcap($('b-emo'),'T');kcap($('b-all'),'G');
 $('b-emo').onclick=()=>menu('動作與短句',[...Object.entries(EMOTES).map(([k,n])=>[n,()=>doEmo(k)]),['放煙火',()=>act('fw')],...CONFIG.quick.map(t=>[t,()=>act('say',{t})])]);
 let allCd=0;$('b-all').onclick=()=>{const n=performance.now();if(n<allCd)return;allCd=n+4000;act('gather')};
@@ -4985,11 +4976,10 @@ function updActs(){if(!me)return;const L=[];const nearT=me.sit>=0?Math.floor(me.
  if(at('shop',2.4))L.push(['挑道具',shopMenu,0,0,SPOTS.shop.el]);
  if(me.ride>=0){L.length=0;if(me.ride<SC.length){L.push(['叭叭',()=>act('horn')]);L.push(['翹孤輪',()=>doEmo('wheelie')])}L.push(['下車',dismount,1])}
  else if(me.sit<0){const c=SC.find(c=>Math.hypot(c.x-me.x,c.z-me.z)<1.9);if(c)L.push([driver(c.i)?'坐後座':'騎車',()=>ride(c.i),0,0,c.el])}
- if(me.carry<0)L.push(me.item>=0?[ITEMS[me.item].v,useItem,0,'KeyE']:[me.cup>0?`喝一口 ${me.cup}/${CUP}`:'杯子空了',useItem,1,'KeyE']);
- let o=null,bd=me.ride>=0?0:2.4;for(const p of players.values())if(p!==me){const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<bd){bd=d;o=p}}if(o)L.push([`敬 ${o.prof.n} 一杯`,()=>{act('toast',{to:o.id});sip()},0,'KeyQ']);if(o&&me.sit<0&&me.carry<0&&me.item<0&&me.cup>0&&o.st!=3)L.push(['幫他倒酒',()=>pourFor(o),1,'KeyC']);
- if(o?.st==3)L.unshift([`叫醒 ${o.prof.n}`,()=>act('wake',{to:o.id}),0,'KeyF']);if(me.st==3)L.length=0;
+ if(me.carry<0)L.push(me.item>=0?[ITEMS[me.item].v,useItem,0,'KeyE']:['喝一口',useItem,1,'KeyE']);
+ let o=null,bd=me.ride>=0?0:2.4;for(const p of players.values())if(p!==me){const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<bd){bd=d;o=p}}if(o)L.push([`敬 ${o.prof.n} 一杯`,()=>{act('toast',{to:o.id});sip()},0,'KeyQ']);if(me.st==3)L.length=0;
  const k=L.map(a=>a[0]).join()+nearT+(o?.id||'')+SC.findIndex(c=>L.some(a=>a[4]===c.el));if(k==actKey)return;actKey=k;keyMap={};for(const e of document.querySelectorAll('.tag.near'))e.classList.remove('near');
- const use=L.slice(0,6);for(const a of use){const w=a[3]||KEYOF[a[0]]||'KeyF';a[5]=[w,'KeyF','KeyR','KeyC','KeyV'].find(c=>!keyMap[c]);keyMap[a[5]]=a[1];if(a[4]){a[4].classList.add('near');a[4].dataset.k=KEYN[a[5]]}}
+ const use=L.slice(0,5);for(const a of use){const w=a[3]||KEYOF[a[0]]||'KeyF';a[5]=[w,'KeyF','KeyR','KeyC','KeyV'].find(c=>!keyMap[c]);keyMap[a[5]]=a[1];if(a[4]){a[4].classList.add('near');a[4].dataset.k=KEYN[a[5]]}}
  $('acts').replaceChildren(...use.map(([t,f,alt,,,c])=>{const b=document.createElement('button');b.textContent=t;if(alt)b.className='alt';b.onclick=f;return kcap(b,KEYN[c])}))}
 
 /* ===== 合照 ===== */
@@ -5020,7 +5010,6 @@ function animate(p,dt,T){const P=p.P,[la,ra]=P.arms,[ll,rl]=P.legs,b=P.b;const m
  if(p.tip>3){bz=Math.sin(T*2.1+p.walk*.2)*.018*p.tip;hy=Math.sin(T*1.3)*.1}
  const bl5=p.belly;P.belly.visible=p.bs>.03;p.bs=(p.bs||0)+(bl5/5-(p.bs||0))*Math.min(1,dt*3);if(P.belly.visible){const q=.62+p.bs*.78+(mv?Math.abs(s)*.03:0);P.belly.scale.set(q,q*.93,q);lz-=p.bs*.45;rz+=p.bs*.45;if(mv)bz+=s*.1*p.bs}
  const hs=p.st==4?1.85:1;P.head.scale.setScalar(P.head.scale.x+(hs-P.head.scale.x)*Math.min(1,dt*5));P.head.position.y=1.17+(P.head.scale.x-1)*.3;P.green.visible=p.st==5;
- if(p.st==1){bx+=.22;if(Math.random()<dt*5)part(p.x+rnd(.15,-.15),p.y+1.6*p.size,p.z,0,.6,0,'#fff',1.3,-.1,1)}
  if(p.st==2&&p.sp>1&&Math.random()<dt*45)part(p.x-Math.sin(p.r)*.25+rnd(.2,-.2),p.y+rnd(1,.2),p.z-Math.cos(p.r)*.25+rnd(.2,-.2),0,.2,0,pick(['#ff9a2e','#ffd24a']),.8,0);
  if(p.st==5&&Math.random()<dt*4)part(p.x+rnd(.3,-.3),p.y+1.3,p.z+rnd(.3,-.3),0,.5,0,'#8ee07c',1.2,-.1,2);
  if(p.st==7){by+=.85+Math.sin(T*2.2)*.16;bz+=Math.sin(T*1.4)*.12;ll.rotation.x=.25;rl.rotation.x=-.1}
